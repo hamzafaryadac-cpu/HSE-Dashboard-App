@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --brand-primary: #1F2A44;
+    --brand-primary-hover: #2C3A5C;
+    --brand-soft: #EEF2F7;
+    --canvas-bg: #F4F6F9;
+    --surface-bg: #FFFFFF;
+    --surface-muted: #F2F4F7;
+    --border-color: #CBD5E1;
+  }
+
+  [data-theme="slate"] {
+    --brand-primary: #334155;
+    --brand-primary-hover: #475569;
+    --brand-soft: #F1F5F9;
+    --canvas-bg: #F8FAFC;
+    --surface-bg: #FFFFFF;
+    --surface-muted: #F1F5F9;
+    --border-color: #CBD5E1;
+  }
+
+  [data-theme="emerald"] {
+    --brand-primary: #0F4C3A;
+    --brand-primary-hover: #145E48;
+    --brand-soft: #ECFDF5;
+    --canvas-bg: #F4F7F5;
+    --surface-bg: #FFFFFF;
+    --surface-muted: #EFF3F0;
+    --border-color: #C7D4CC;
+  }
+
+  [data-theme="dark"] {
+    --brand-primary: #2563EB;
+    --brand-primary-hover: #1D4ED8;
+    --brand-soft: #1E293B;
+    --canvas-bg: #0B1120;
+    --surface-bg: #111827;
+    --surface-muted: #1E293B;
+    --border-color: #334155;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--canvas-bg);
+    color: #0F172A;
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark body {
+    color: #F1F5F9;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth horizontal table scrolling only on wide desktop matrices without clutter */
+.clean-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.clean-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 3px;
+}
+.clean-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
