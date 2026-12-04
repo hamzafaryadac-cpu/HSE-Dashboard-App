@@ -1,16 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   BarChart3,
+  Bell,
+  Camera,
   Download,
   LayoutDashboard,
   LogOut,
+  Send,
   ShieldAlert,
   SlidersHorizontal,
   TableProperties,
 } from 'lucide-react';
 import {
-  CorporateThemeId,
   DEFAULT_SETTINGS,
   MonthCode,
   WorkbookDataset,
@@ -23,23 +25,73 @@ import { DataRegistersView } from './components/DataRegistersView';
 import { ExecutiveDashboardView, NavTarget } from './components/ExecutiveDashboardView';
 import { KpiSummaryView } from './components/KpiSummaryView';
 import { AuthSession, LoginView } from './components/LoginView';
+import { PicturesView } from './components/PicturesView';
 import { SettingsAndDefinitionsView } from './components/SettingsAndDefinitionsView';
+import { TrackingAndApprovalsView } from './components/TrackingAndApprovalsView';
+import {
+  ActivityLogEntry,
+  ApprovedPicture,
+  MergeSubmission,
+  PublicUser,
+  StagedPicture,
+  SubmissionChanges,
+  UserRole,
+  WorkspacePayload,
+} from './types/collaboration';
 
-const DATASET_SESSION_KEY = 'itswf_hse_dataset_session';
-const AUTH_SESSION_KEY = 'itswf_auth_session';
 const ACTIVE_VIEW_SESSION_KEY = 'itswf_active_view';
-const THEME_SESSION_KEY = 'itswf_ui_theme';
+const VALID_VIEWS: NavTarget[] = [
+  'dashboard',
+  'capa',
+  'summary',
+  'data',
+  'pictures',
+  'approvals',
+  'settings',
+];
 
 const VIEW_LABELS: Record<NavTarget, string> = {
   dashboard: 'Executive Overview',
   capa: 'CAPA Dashboard',
   summary: 'KPI Summary',
   data: 'Data Registers',
+  pictures: 'Hazard Pictures',
+  approvals: 'Approvals & Tracking',
   settings: 'Settings & Guide',
 };
 
-const VALID_THEMES: CorporateThemeId[] = ['navy', 'slate', 'emerald', 'dark'];
-const VALID_VIEWS: NavTarget[] = ['dashboard', 'capa', 'summary', 'data', 'settings'];
+function emptyStagedChanges(): SubmissionChanges {
+  return {
+    hours: [],
+    incidents: [],
+    capas: [],
+    inspections: [],
+    training: [],
+    pictures: [],
+  };
+}
+
+function getDraftSessionKey(userId: string): string {
+  return `itswf_user_draft_${userId}`;
+}
+
+function loadStagedDraft(userId: string): SubmissionChanges {
+  try {
+    const raw = sessionStorage.getItem(getDraftSessionKey(userId));
+    if (!raw) return emptyStagedChanges();
+    const parsed = JSON.parse(raw) as Partial<SubmissionChanges>;
+    return {
+      hours: Array.isArray(parsed.hours) ? parsed.hours : [],
+      incidents: Array.isArray(parsed.incidents) ? parsed.incidents : [],
+      capas: Array.isArray(parsed.capas) ? parsed.capas : [],
+      inspections: Array.isArray(parsed.inspections) ? parsed.inspections : [],
+      training: Array.isArray(parsed.training) ? parsed.training : [],
+      pictures: Array.isArray(parsed.pictures) ? parsed.pictures : [],
+    };
+  } catch {
+    return emptyStagedChanges();
+  }
+}
 
 function mergeWithDefaultDataset(raw: Partial<WorkbookDataset> | null): WorkbookDataset {
   const base = createSampleDataset();
@@ -49,6 +101,7 @@ function mergeWithDefaultDataset(raw: Partial<WorkbookDataset> | null): Workbook
     settings: {
       ...DEFAULT_SETTINGS,
       ...rawSettings,
+      uiTheme: 'navy',
       targets: {
         ...DEFAULT_SETTINGS.targets,
         ...(rawSettings.targets || {}),
@@ -70,33 +123,8 @@ function mergeWithDefaultDataset(raw: Partial<WorkbookDataset> | null): Workbook
     capas: Array.isArray(raw.capas) ? raw.capas : base.capas,
     inspections: Array.isArray(raw.inspections) ? raw.inspections : base.inspections,
     training: Array.isArray(raw.training) ? raw.training : base.training,
+    pictures: Array.isArray(raw.pictures) ? raw.pictures : [],
   };
-}
-
-function loadInitialDataset(): WorkbookDataset {
-  try {
-    const saved = sessionStorage.getItem(DATASET_SESSION_KEY);
-    if (saved) {
-      return mergeWithDefaultDataset(JSON.parse(saved) as Partial<WorkbookDataset>);
-    }
-  } catch {
-    // Ignore invalid sessionStorage state
-  }
-  return createSampleDataset();
-}
-
-function loadInitialAuth(): AuthSession | null {
-  try {
-    const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as AuthSession;
-    if (parsed && parsed.authenticated && parsed.username === 'admin') {
-      return parsed;
-    }
-  } catch {
-    // Ignore invalid auth JSON
-  }
-  return null;
 }
 
 function loadInitialView(): NavTarget {
@@ -109,41 +137,50 @@ function loadInitialView(): NavTarget {
   return 'dashboard';
 }
 
-function loadInitialTheme(datasetTheme?: CorporateThemeId): CorporateThemeId {
-  try {
-    const raw = sessionStorage.getItem(THEME_SESSION_KEY) as CorporateThemeId | null;
-    if (raw && VALID_THEMES.includes(raw)) return raw;
-  } catch {
-    // Ignore
-  }
-  if (datasetTheme && VALID_THEMES.includes(datasetTheme)) return datasetTheme;
-  return 'navy';
-}
-
 export default function App() {
-  const [authSession, setAuthSession] = useState<AuthSession | null>(loadInitialAuth);
-  const [dataset, setDataset] = useState<WorkbookDataset>(loadInitialDataset);
+  // Auth token stored strictly in React memory (never localStorage/sessionStorage)
+  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [activeView, setActiveView] = useState<NavTarget>(loadInitialView);
-  const [uiTheme, setUiTheme] = useState<CorporateThemeId>(() =>
-    loadInitialTheme(dataset.settings.uiTheme)
-  );
+
+  // Master workspace state loaded from backend storage
+  const [masterDataset, setMasterDataset] = useState<WorkbookDataset>(() => createSampleDataset());
+  const [viewMonthOverride, setViewMonthOverride] = useState<MonthCode | null>(null);
+  const [approvedPictures, setApprovedPictures] = useState<ApprovedPicture[]>([]);
+  const [submissions, setSubmissions] = useState<MergeSubmission[]>([]);
+  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
+  const [users, setUsers] = useState<PublicUser[]>([]);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [unseenPendingCount, setUnseenPendingCount] = useState(0);
+
+  // Non-admin user staged additions stored in browser sessionStorage until Admin approval
+  const [stagedChanges, setStagedChanges] = useState<SubmissionChanges>(emptyStagedChanges);
+
   const [verification, setVerification] = useState<VerificationResult | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [submittingMerge, setSubmittingMerge] = useState(false);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const [bannerNotice, setBannerNotice] = useState<string | null>(null);
 
   const mainContentRef = useRef<HTMLElement>(null);
+  const adminSaveTimerRef = useRef<number | null>(null);
 
-  // Sync dataset into sessionStorage
+  const isAdmin = authSession?.user.role === 'admin';
+  const dashboardTitle = masterDataset.settings.dashboardTitle?.trim() || 'ITSWF Dashboard';
+
+  // Lock Executive Navy in DOM + sync document title
   useEffect(() => {
-    try {
-      sessionStorage.setItem(DATASET_SESSION_KEY, JSON.stringify(dataset));
-    } catch {
-      // Ignore quota errors
+    const rootEl = document.documentElement;
+    rootEl.dataset.theme = 'navy';
+    rootEl.classList.remove('dark');
+    if (!authSession) {
+      document.title = `Sign In · ${dashboardTitle}`;
+    } else {
+      document.title = `${dashboardTitle} · ${VIEW_LABELS[activeView]}`;
     }
-  }, [dataset]);
+  }, [authSession, activeView, dashboardTitle]);
 
-  // Sync active view into sessionStorage
+  // Persist active tab in sessionStorage
   useEffect(() => {
     try {
       sessionStorage.setItem(ACTIVE_VIEW_SESSION_KEY, activeView);
@@ -152,77 +189,85 @@ export default function App() {
     }
   }, [activeView]);
 
-  // Keep dataset.settings.uiTheme aligned when changed
-  const handleChangeTheme = (nextTheme: CorporateThemeId) => {
-    setUiTheme(nextTheme);
-    setDataset((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, uiTheme: nextTheme },
-    }));
-    try {
-      sessionStorage.setItem(THEME_SESSION_KEY, nextTheme);
-    } catch {
-      // Ignore
-    }
-  };
-
-  // Sync theme if changed via Settings view
+  // Load & save user's sessionStorage draft when signed in
   useEffect(() => {
-    if (dataset.settings.uiTheme && dataset.settings.uiTheme !== uiTheme && VALID_THEMES.includes(dataset.settings.uiTheme)) {
-      setUiTheme(dataset.settings.uiTheme);
-      try {
-        sessionStorage.setItem(THEME_SESSION_KEY, dataset.settings.uiTheme);
-      } catch {
-        // Ignore
-      }
+    if (!authSession || authSession.user.role === 'admin') {
+      setStagedChanges(emptyStagedChanges());
+      return;
     }
-  }, [dataset.settings.uiTheme, uiTheme]);
-
-  // Real DOM Manipulation: apply theme attributes, dark mode class, and document title
-  const dashboardTitle = dataset.settings.dashboardTitle?.trim() || 'ITSWF Dashboard';
-  useEffect(() => {
-    const rootEl = document.documentElement;
-    rootEl.dataset.theme = uiTheme;
-    rootEl.classList.toggle('dark', uiTheme === 'dark');
-
-    if (!authSession) {
-      document.title = `Sign In · ${dashboardTitle}`;
-    } else {
-      document.title = `${dashboardTitle} · ${VIEW_LABELS[activeView]}`;
-    }
-  }, [uiTheme, authSession, activeView, dashboardTitle]);
-
-  // Fetch initial workbook audit once authenticated
-  useEffect(() => {
-    if (!authSession) return;
-    fetch('/api/workbook-data')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.verification) {
-          setVerification(data.verification);
-        }
-      })
-      .catch(() => {
-        // Fallback silently; client dataset is already initialized
-      });
+    setStagedChanges(loadStagedDraft(authSession.user.userId));
   }, [authSession]);
 
-  const handleLoginSuccess = (session: AuthSession) => {
-    setAuthSession(session);
+  useEffect(() => {
+    if (!authSession || authSession.user.role === 'admin') return;
     try {
-      sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+      sessionStorage.setItem(
+        getDraftSessionKey(authSession.user.userId),
+        JSON.stringify(stagedChanges)
+      );
     } catch {
-      // Ignore
+      // Ignore quota errors
     }
+  }, [stagedChanges, authSession]);
+
+  const apiFetch = useCallback(
+    async (url: string, options: RequestInit = {}) => {
+      if (!authSession) throw new Error('Not authenticated');
+      const headers = new Headers(options.headers || {});
+      headers.set('Authorization', `Bearer ${authSession.token}`);
+      if (options.body && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+      }
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        setAuthSession(null);
+        throw new Error('Session expired or revoked. Please sign in again.');
+      }
+      return res;
+    },
+    [authSession]
+  );
+
+  const refreshWorkspace = useCallback(async () => {
+    if (!authSession) return;
+    try {
+      const res = await apiFetch('/api/workspace');
+      if (!res.ok) return;
+      const data = (await res.json()) as WorkspacePayload;
+      setMasterDataset(mergeWithDefaultDataset(data.masterDataset));
+      setApprovedPictures(Array.isArray(data.approvedPictures) ? data.approvedPictures : []);
+      setSubmissions(Array.isArray(data.submissions) ? data.submissions : []);
+      setActivityLog(Array.isArray(data.activityLog) ? data.activityLog : []);
+      setPendingCount(data.pendingCount || 0);
+      setUnseenPendingCount(data.unseenPendingCount || 0);
+      if (Array.isArray(data.users)) {
+        setUsers(data.users);
+      }
+    } catch {
+      // Handled inside apiFetch on 401
+    }
+  }, [authSession, apiFetch]);
+
+  useEffect(() => {
+    if (!authSession) return;
+    refreshWorkspace();
+    const interval = window.setInterval(refreshWorkspace, 20000);
+    return () => window.clearInterval(interval);
+  }, [authSession, refreshWorkspace]);
+
+  const handleLoginSuccess = (session: AuthSession) => {
+    setBannerError(null);
+    setBannerNotice(null);
+    setViewMonthOverride(null);
+    setAuthSession(session);
   };
 
   const handleLogout = () => {
+    if (adminSaveTimerRef.current) window.clearTimeout(adminSaveTimerRef.current);
     setAuthSession(null);
-    try {
-      sessionStorage.removeItem(AUTH_SESSION_KEY);
-    } catch {
-      // Ignore
-    }
+    setVerification(null);
+    setBannerError(null);
+    setBannerNotice(null);
   };
 
   const navigateTo = (target: NavTarget) => {
@@ -230,29 +275,281 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const snapshot = useMemo(() => computeDashboardSnapshot(dataset), [dataset]);
-  const safeFilePrefix =
-    dashboardTitle.replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'ITSWF_Dashboard';
-  const exportFileName = `${safeFilePrefix}_HSE_CAPA_${dataset.settings.reportingYear}.xlsx`;
+  // Admin: update masterDataset locally + debounce save to backend DB
+  const handleAdminUpdateMaster = useCallback(
+    (next: WorkbookDataset) => {
+      if (!isAdmin) return;
+      const normalized = mergeWithDefaultDataset(next);
+      setMasterDataset(normalized);
+      if (adminSaveTimerRef.current) {
+        window.clearTimeout(adminSaveTimerRef.current);
+      }
+      adminSaveTimerRef.current = window.setTimeout(async () => {
+        try {
+          const res = await apiFetch('/api/workspace', {
+            method: 'PUT',
+            body: JSON.stringify({ masterDataset: normalized }),
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            setBannerError(err?.error || 'Failed to save changes to database.');
+          }
+        } catch (e) {
+          setBannerError(e instanceof Error ? e.message : 'Save error');
+        }
+      }, 450);
+    },
+    [isAdmin, apiFetch]
+  );
 
+  // Month switcher on Dashboard (Admin saves to master; Users inspect locally)
   const handleSelectMonth = (m: MonthCode) => {
-    setDataset((prev) => ({
+    if (isAdmin) {
+      setViewMonthOverride(null);
+      handleAdminUpdateMaster({
+        ...masterDataset,
+        settings: { ...masterDataset.settings, reportingMonth: m },
+      });
+    } else {
+      setViewMonthOverride(m);
+    }
+  };
+
+  // Dataset passed to dashboards (applies user's local month inspection if selected)
+  const dashboardDataset = useMemo<WorkbookDataset>(() => {
+    const withPics: WorkbookDataset = {
+      ...masterDataset,
+      pictures: approvedPictures,
+    };
+    if (!isAdmin && viewMonthOverride) {
+      return {
+        ...withPics,
+        settings: { ...withPics.settings, reportingMonth: viewMonthOverride },
+      };
+    }
+    return withPics;
+  }, [masterDataset, approvedPictures, isAdmin, viewMonthOverride]);
+
+  const snapshot = useMemo(() => computeDashboardSnapshot(dashboardDataset), [dashboardDataset]);
+
+  const stagedTotalCount =
+    stagedChanges.hours.length +
+    stagedChanges.incidents.length +
+    stagedChanges.capas.length +
+    stagedChanges.inspections.length +
+    stagedChanges.training.length +
+    stagedChanges.pictures.length;
+
+  // User submits staged sessionStorage draft to Admin for review & merge
+  const handleSubmitForApproval = async () => {
+    if (!authSession || isAdmin || stagedTotalCount === 0) return;
+    setSubmittingMerge(true);
+    setBannerError(null);
+    setBannerNotice(null);
+    try {
+      const res = await apiFetch('/api/submissions', {
+        method: 'POST',
+        body: JSON.stringify({ changes: stagedChanges }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || 'Unable to submit merge request.');
+      }
+      setStagedChanges(emptyStagedChanges());
+      try {
+        sessionStorage.removeItem(getDraftSessionKey(authSession.user.userId));
+      } catch {
+        // Ignore
+      }
+      setBannerNotice(
+        `Submitted ${data.submission?.id || 'draft'} to Admin for approval. Track read receipts in Tracking.`
+      );
+      await refreshWorkspace();
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : 'Submission failed.');
+    } finally {
+      setSubmittingMerge(false);
+    }
+  };
+
+  // Read-receipt tracking
+  const handleInspectSubmission = async (submissionId: string) => {
+    try {
+      const res = await apiFetch('/api/submissions', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'seen', submissionId }),
+      });
+      if (res.ok) {
+        await refreshWorkspace();
+      }
+    } catch {
+      // Ignore transient errors
+    }
+  };
+
+  const handleReviewSubmission = async (
+    submissionId: string,
+    decision: 'approve' | 'reject',
+    adminNote?: string
+  ) => {
+    setBannerError(null);
+    setBannerNotice(null);
+    try {
+      const res = await apiFetch('/api/submissions', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'review', submissionId, decision, adminNote }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || 'Review action failed.');
+      }
+      setBannerNotice(
+        decision === 'approve'
+          ? `Submission ${submissionId} approved and merged into the master workbook.`
+          : `Submission ${submissionId} rejected and returned.`
+      );
+      await refreshWorkspace();
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : 'Failed to process submission.');
+    }
+  };
+
+  const handleDeleteSubmission = async (submissionId: string) => {
+    try {
+      const res = await apiFetch('/api/submissions', {
+        method: 'DELETE',
+        body: JSON.stringify({ submissionId }),
+      });
+      if (res.ok) {
+        await refreshWorkspace();
+      }
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : 'Delete failed.');
+    }
+  };
+
+  const handleMarkActivitySeen = async () => {
+    try {
+      const res = await apiFetch('/api/submissions', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'seen-activity' }),
+      });
+      if (res.ok) {
+        await refreshWorkspace();
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  // Pictures handlers
+  const handleAddStagedPicture = (pic: StagedPicture) => {
+    setStagedChanges((prev) => ({
       ...prev,
-      settings: { ...prev.settings, reportingMonth: m },
+      pictures: [pic, ...prev.pictures],
+    }));
+    setBannerNotice(`Photo "${pic.title}" staged in sessionStorage. Submit for Admin approval to merge.`);
+  };
+
+  const handleRemoveStagedPicture = (picId: string) => {
+    setStagedChanges((prev) => ({
+      ...prev,
+      pictures: prev.pictures.filter((p) => p.id !== picId),
     }));
   };
 
+  const handleAdminAddPicture = async (pic: StagedPicture) => {
+    const res = await apiFetch('/api/pictures', {
+      method: 'POST',
+      body: JSON.stringify({ picture: pic }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error || 'Failed to publish picture.');
+    setBannerNotice(`Picture "${pic.title}" added to approved Excel gallery.`);
+    await refreshWorkspace();
+  };
+
+  const handleAdminUpdatePicture = async (
+    id: string,
+    patch: Partial<Pick<ApprovedPicture, 'title' | 'category' | 'department' | 'linkedRef' | 'notes'>>
+  ) => {
+    const res = await apiFetch('/api/pictures', {
+      method: 'PATCH',
+      body: JSON.stringify({ id, ...patch }),
+    });
+    if (res.ok) {
+      await refreshWorkspace();
+    }
+  };
+
+  const handleAdminDeletePicture = async (id: string) => {
+    const res = await apiFetch('/api/pictures', {
+      method: 'DELETE',
+      body: JSON.stringify({ id }),
+    });
+    if (res.ok) {
+      setBannerNotice('Approved picture removed.');
+      await refreshWorkspace();
+    }
+  };
+
+  // Admin User Management CRUD
+  const handleCreateUser = async (payload: {
+    name: string;
+    userId: string;
+    password: string;
+    role: UserRole;
+  }) => {
+    const res = await apiFetch('/api/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error || 'Failed to create user.');
+    await refreshWorkspace();
+  };
+
+  const handleUpdateUser = async (
+    id: string,
+    patch: { name?: string; role?: UserRole; active?: boolean; newPassword?: string }
+  ) => {
+    const res = await apiFetch('/api/users', {
+      method: 'PATCH',
+      body: JSON.stringify({ id, ...patch }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error || 'Failed to update user.');
+    await refreshWorkspace();
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    const res = await apiFetch('/api/users', {
+      method: 'DELETE',
+      body: JSON.stringify({ id }),
+    });
+    if (res.ok) {
+      setBannerNotice('User account removed.');
+      await refreshWorkspace();
+    }
+  };
+
+  // Admin-only Workbook Export & Verification
+  const safeFilePrefix =
+    dashboardTitle.replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'ITSWF_Dashboard';
+  const exportFileName = `${safeFilePrefix}_HSE_CAPA_${masterDataset.settings.reportingYear}.xlsx`;
+
   const handleDownloadXlsx = async () => {
+    if (!isAdmin) return;
     setDownloading(true);
-    setExportError(null);
+    setBannerError(null);
     try {
-      const res = await fetch('/api/export-workbook', {
+      const res = await apiFetch('/api/export-workbook', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dataset),
+        body: JSON.stringify({ ...masterDataset, pictures: approvedPictures }),
       });
       if (!res.ok) {
-        throw new Error('Failed to generate workbook');
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error || 'Failed to generate workbook');
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -264,19 +561,19 @@ export default function App() {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Download failed');
+      setBannerError(err instanceof Error ? err.message : 'Download failed');
     } finally {
       setDownloading(false);
     }
   };
 
   const handleRunVerify = async () => {
+    if (!isAdmin) return;
     setVerifying(true);
     try {
-      const res = await fetch('/api/verify-workbook', {
+      const res = await apiFetch('/api/verify-workbook', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dataset),
+        body: JSON.stringify({ ...masterDataset, pictures: approvedPictures }),
       });
       if (res.ok) {
         const data = (await res.json()) as VerificationResult;
@@ -288,14 +585,10 @@ export default function App() {
   };
 
   const handleResetSample = () => {
+    if (!isAdmin) return;
     const fresh = createSampleDataset();
-    fresh.settings.uiTheme = uiTheme;
-    setDataset(fresh);
-    try {
-      sessionStorage.removeItem(DATASET_SESSION_KEY);
-    } catch {
-      // Ignore
-    }
+    fresh.settings.uiTheme = 'navy';
+    handleAdminUpdateMaster(fresh);
   };
 
   if (!authSession) {
@@ -303,65 +596,95 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <LoginView
           dashboardTitle={dashboardTitle}
-          companyName={dataset.settings.companyName}
-          siteName={dataset.settings.siteName}
-          theme={uiTheme}
-          onChangeTheme={handleChangeTheme}
+          companyName={masterDataset.settings.companyName}
+          siteName={masterDataset.settings.siteName}
           onLoginSuccess={handleLoginSuccess}
         />
       </MotionConfig>
     );
   }
 
-  const navItems: {
+  const desktopNavItems: {
     id: NavTarget;
     label: string;
-    shortLabel: string;
-    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
   }[] = [
-    { id: 'dashboard', label: dashboardTitle, shortLabel: 'ITSWF', icon: LayoutDashboard },
-    { id: 'capa', label: 'CAPA Dashboard', shortLabel: 'CAPA', icon: ShieldAlert },
-    { id: 'summary', label: 'KPI Summary', shortLabel: 'KPIs', icon: BarChart3 },
-    { id: 'data', label: 'Data Registers', shortLabel: 'Data', icon: TableProperties },
-    { id: 'settings', label: 'Settings & Guide', shortLabel: 'Settings', icon: SlidersHorizontal },
+    { id: 'dashboard', label: dashboardTitle },
+    { id: 'capa', label: 'CAPA' },
+    { id: 'summary', label: 'KPIs' },
+    { id: 'data', label: 'Data' },
+    { id: 'pictures', label: 'Pictures', badge: approvedPictures.length || undefined },
+    {
+      id: 'approvals',
+      label: isAdmin ? 'Approvals' : 'Tracking',
+      badge: isAdmin ? pendingCount || undefined : undefined,
+    },
+    { id: 'settings', label: 'Settings' },
   ];
 
-  const sparklineCount = 31 + (dataset.settings.customKpis?.length || 0);
+  const mobileBottomNav: {
+    id: NavTarget;
+    shortLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }[] = [
+    { id: 'dashboard', shortLabel: 'ITSWF', icon: LayoutDashboard },
+    { id: 'capa', shortLabel: 'CAPA', icon: ShieldAlert },
+    { id: 'data', shortLabel: 'Data', icon: TableProperties },
+    { id: 'pictures', shortLabel: 'Photos', icon: Camera },
+    {
+      id: 'approvals',
+      shortLabel: isAdmin ? 'Approve' : 'Track',
+      icon: Bell,
+      badge: isAdmin ? pendingCount || undefined : undefined,
+    },
+  ];
+
+  const sparklineCount = 31 + (masterDataset.settings.customKpis?.length || 0);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[var(--canvas-bg)] text-slate-900 dark:text-slate-100 flex flex-col">
-        {/* Clean 3-Zone Corporate Top Bar */}
-        <header className="bg-white dark:bg-slate-900 border-b border-[var(--border-color)] sticky top-0 z-20">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-4">
+      <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col">
+        {/* Executive Navy Corporate Top Bar */}
+        <header className="bg-[#1F2A44] text-white border-b border-[#141C30] sticky top-0 z-20">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
-              className="text-sm sm:text-base font-bold tracking-tight text-[var(--brand-primary)] dark:text-white whitespace-nowrap shrink-0 text-left"
+              className="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
             >
               {dashboardTitle}
             </button>
 
-            <nav aria-label="Primary sections" className="hidden md:flex items-center gap-6 text-sm font-medium">
-              {navItems.map((item) => {
+            <nav aria-label="Primary sections" className="hidden md:flex items-center gap-5 text-sm font-medium">
+              {desktopNavItems.map((item) => {
                 const isActive = activeView === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => navigateTo(item.id)}
-                    className={`relative whitespace-nowrap shrink-0 py-2 transition-colors ${
-                      isActive
-                        ? 'text-[var(--brand-primary)] dark:text-blue-400 font-semibold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    className={`relative whitespace-nowrap shrink-0 py-2 inline-flex items-center gap-1.5 transition-colors ${
+                      isActive ? 'text-white font-semibold' : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    {item.label}
+                    <span>{item.label}</span>
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 text-[10px] font-mono-num leading-none font-bold ${
+                          item.id === 'approvals'
+                            ? 'bg-[#C62828] text-white'
+                            : 'bg-white/20 text-white'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
                     {isActive && (
                       <motion.span
                         layoutId="desktop-nav-underline"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute left-0 right-0 bottom-0 h-0.5 bg-[var(--brand-primary)] dark:bg-blue-400"
+                        className="absolute left-0 right-0 bottom-0 h-0.5 bg-white"
                       />
                     )}
                   </button>
@@ -369,16 +692,59 @@ export default function App() {
               })}
             </nav>
 
-            <div className="flex items-center shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Mobile quick access for KPIs & Settings so bottom nav stays clean 5 items */}
               <button
                 type="button"
-                onClick={handleDownloadXlsx}
-                disabled={downloading}
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 min-h-[36px]"
+                onClick={() => navigateTo('summary')}
+                aria-label="KPI Summary"
+                className={`md:hidden p-2 border border-white/25 ${
+                  activeView === 'summary' ? 'bg-white text-[#1F2A44]' : 'text-white'
+                }`}
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{downloading ? 'Building...' : 'Download .xlsx'}</span>
+                <BarChart3 className="w-4 h-4" />
               </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('settings')}
+                aria-label="Settings and Guide"
+                className={`md:hidden p-2 border border-white/25 ${
+                  activeView === 'settings' ? 'bg-white text-[#1F2A44]' : 'text-white'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+
+              {isAdmin ? (
+                <button
+                  type="button"
+                  onClick={handleDownloadXlsx}
+                  disabled={downloading}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold bg-white text-[#1F2A44] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 min-h-[36px]"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{downloading ? 'Building...' : 'Download .xlsx'}</span>
+                </button>
+              ) : stagedTotalCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleSubmitForApproval}
+                  disabled={submittingMerge}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#2E7D32] text-white hover:bg-[#256628] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 min-h-[36px]"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{submittingMerge ? 'Sending...' : `Submit (${stagedTotalCount})`}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigateTo('approvals')}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-white/30 text-white hover:bg-white/10 min-h-[36px]"
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>Track Submissions</span>
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -388,24 +754,32 @@ export default function App() {
           ref={mainContentRef}
           className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 pb-24 md:pb-8 space-y-5"
         >
-          {/* Uncluttered Workspace Utility Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400 border-b border-[var(--border-color)] pb-3">
+          {/* Workspace Utility Strip */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slate-600 border-b border-slate-300 pb-3">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-semibold text-[var(--brand-primary)] dark:text-slate-100">
-                {exportFileName}
-              </span>
+              <span className="font-semibold text-[#1F2A44]">{exportFileName}</span>
               <span aria-hidden="true">·</span>
-              <span>11 Worksheets</span>
+              <span>12 Worksheets</span>
               <span aria-hidden="true">·</span>
-              <span>5 Tables</span>
-              <span aria-hidden="true">·</span>
-              <span>12 Charts</span>
+              <span>{approvedPictures.length} Approved Photos</span>
               <span aria-hidden="true">·</span>
               <span>{sparklineCount} Sparklines</span>
+              {isAdmin && unseenPendingCount > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('approvals')}
+                    className="font-semibold text-[#C62828] hover:underline"
+                  >
+                    {unseenPendingCount} Unseen Approval Request{unseenPendingCount === 1 ? '' : 's'}
+                  </button>
+                </>
+              )}
               {verification && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono-num text-[#2E7D32] dark:text-emerald-400 font-semibold">
+                  <span className="font-mono-num text-[#2E7D32] font-semibold">
                     {verification.totalFormulasEvaluated} Formulas OK
                   </span>
                 </>
@@ -413,43 +787,35 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
-              <label htmlFor="workspace-theme-select" className="sr-only">
-                Workspace Theme
-              </label>
-              <select
-                id="workspace-theme-select"
-                value={uiTheme}
-                onChange={(e) => handleChangeTheme(e.target.value as CorporateThemeId)}
-                className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2.5 py-1 text-xs font-medium focus:outline-none"
-              >
-                <option value="navy">Theme: Executive Navy</option>
-                <option value="slate">Theme: Industrial Slate</option>
-                <option value="emerald">Theme: Safety Emerald</option>
-                <option value="dark">Theme: Midnight Dark</option>
-              </select>
-
-              <a
-                href="/api/download-workbook"
-                download={exportFileName}
-                className="text-[var(--brand-primary)] dark:text-blue-400 underline font-semibold hover:opacity-80 whitespace-nowrap"
-              >
-                Direct File
-              </a>
-
+              <span className="px-2 py-0.5 text-[11px] font-semibold bg-[#EEF2F7] text-[#1F2A44] border border-slate-300">
+                {authSession.user.name} ({authSession.user.role.toUpperCase()})
+              </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out ({authSession.username})</span>
+                <span>Sign Out</span>
               </button>
             </div>
           </div>
 
-          {exportError && (
-            <div className="border border-[#C62828] bg-[#FDECEA] dark:bg-red-950/60 text-[#C62828] dark:text-red-300 px-4 py-2 text-xs font-medium">
-              Export error: {exportError}
+          {bannerError && (
+            <div className="border border-[#C62828] bg-[#FDECEA] text-[#C62828] px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2">
+              <span>{bannerError}</span>
+              <button type="button" onClick={() => setBannerError(null)} className="font-bold underline">
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {bannerNotice && (
+            <div className="border border-[#2E7D32] bg-[#E8F5E9] text-[#2E7D32] px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2">
+              <span>{bannerNotice}</span>
+              <button type="button" onClick={() => setBannerNotice(null)} className="font-bold underline">
+                Dismiss
+              </button>
             </div>
           )}
 
@@ -463,33 +829,71 @@ export default function App() {
             >
               {activeView === 'dashboard' && (
                 <ExecutiveDashboardView
-                  dataset={dataset}
+                  dataset={dashboardDataset}
                   snapshot={snapshot}
                   onSelectMonth={handleSelectMonth}
                   onNavigate={navigateTo}
                 />
               )}
               {activeView === 'capa' && (
-                <CapaDashboardView dataset={dataset} snapshot={snapshot} />
+                <CapaDashboardView dataset={dashboardDataset} snapshot={snapshot} />
               )}
               {activeView === 'summary' && (
-                <KpiSummaryView dataset={dataset} snapshot={snapshot} />
+                <KpiSummaryView dataset={dashboardDataset} snapshot={snapshot} />
               )}
               {activeView === 'data' && (
                 <DataRegistersView
-                  dataset={dataset}
-                  onUpdateDataset={setDataset}
+                  userRole={authSession.user.role}
+                  dataset={masterDataset}
+                  stagedChanges={stagedChanges}
+                  submittingMerge={submittingMerge}
+                  onUpdateDataset={handleAdminUpdateMaster}
+                  onUpdateStagedChanges={setStagedChanges}
+                  onSubmitForApproval={handleSubmitForApproval}
                   onResetSample={handleResetSample}
+                />
+              )}
+              {activeView === 'pictures' && (
+                <PicturesView
+                  user={authSession.user}
+                  dataset={masterDataset}
+                  approvedPictures={approvedPictures}
+                  stagedPictures={stagedChanges.pictures}
+                  stagedTotalCount={stagedTotalCount}
+                  submittingMerge={submittingMerge}
+                  onAddStagedPicture={handleAddStagedPicture}
+                  onRemoveStagedPicture={handleRemoveStagedPicture}
+                  onSubmitForApproval={handleSubmitForApproval}
+                  onAdminAddPicture={handleAdminAddPicture}
+                  onAdminUpdatePicture={handleAdminUpdatePicture}
+                  onAdminDeletePicture={handleAdminDeletePicture}
+                />
+              )}
+              {activeView === 'approvals' && (
+                <TrackingAndApprovalsView
+                  currentUser={authSession.user}
+                  submissions={submissions}
+                  activityLog={activityLog}
+                  users={users}
+                  pendingCount={pendingCount}
+                  unseenPendingCount={unseenPendingCount}
+                  onInspectSubmission={handleInspectSubmission}
+                  onReviewSubmission={handleReviewSubmission}
+                  onDeleteSubmission={handleDeleteSubmission}
+                  onMarkActivitySeen={handleMarkActivitySeen}
+                  onCreateUser={handleCreateUser}
+                  onUpdateUser={handleUpdateUser}
+                  onDeleteUser={handleDeleteUser}
                 />
               )}
               {activeView === 'settings' && (
                 <SettingsAndDefinitionsView
-                  dataset={dataset}
+                  currentUser={authSession.user}
+                  dataset={masterDataset}
                   verification={verification}
                   verifying={verifying}
-                  onUpdateDataset={setDataset}
+                  onUpdateDataset={handleAdminUpdateMaster}
                   onRunVerify={handleRunVerify}
-                  onChangeTheme={handleChangeTheme}
                   onLogout={handleLogout}
                 />
               )}
@@ -497,34 +901,26 @@ export default function App() {
           </AnimatePresence>
         </main>
 
-        {/* Desktop Footer (hidden above mobile bottom nav clearance) */}
-        <footer className="border-t border-[var(--border-color)] bg-white dark:bg-slate-900 py-3 px-4 sm:px-6 pb-20 md:pb-3 text-xs text-slate-500 dark:text-slate-400">
+        {/* Footer */}
+        <footer className="border-t border-slate-300 bg-white py-3 px-4 sm:px-6 pb-20 md:pb-3 text-xs text-slate-500">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
             <span>
-              {dashboardTitle} · {dataset.settings.companyName} · {dataset.settings.siteName}
+              {dashboardTitle} · {masterDataset.settings.companyName} · {masterDataset.settings.siteName}
             </span>
             <span>
-              {dataset.settings.excelProtectionEnabled ? (
-                <>
-                  Sheet protection password:{' '}
-                  <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
-                    hse2026
-                  </span>{' '}
-                  · Data &amp; Settings unlocked
-                </>
-              ) : (
-                'Excel export unlocked: Charts, cards & all data tables editable directly in Excel'
-              )}
+              {isAdmin
+                ? 'Admin Access: Master CRUD, Approvals & Merged .xlsx Export Enabled'
+                : 'Team Access: Session Staging, Hazard Pictures & Submission Read-Receipt Tracking'}
             </span>
           </div>
         </footer>
 
-        {/* Thumb-Friendly Mobile Bottom Navigation Bar (no congested menus or horizontal scrollbar) */}
+        {/* Thumb-Friendly Mobile Bottom Navigation Bar */}
         <nav
           aria-label="Mobile sections"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-[var(--border-color)] grid grid-cols-5"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white/95 backdrop-blur-md border-t border-slate-300 grid grid-cols-5"
         >
-          {navItems.map((item) => {
+          {mobileBottomNav.map((item) => {
             const Icon = item.icon;
             const isActive = activeView === item.id;
             return (
@@ -533,19 +929,24 @@ export default function App() {
                 type="button"
                 onClick={() => navigateTo(item.id)}
                 className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium transition-colors ${
-                  isActive
-                    ? 'text-[var(--brand-primary)] dark:text-blue-400 font-semibold'
-                    : 'text-slate-500 dark:text-slate-400'
+                  isActive ? 'text-[#1F2A44] font-semibold' : 'text-slate-500'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="mobile-nav-indicator"
                     transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="absolute top-0 left-3 right-3 h-0.5 bg-[var(--brand-primary)] dark:bg-blue-400"
+                    className="absolute top-0 left-3 right-3 h-0.5 bg-[#1F2A44]"
                   />
                 )}
-                <Icon className="w-4 h-4 shrink-0" />
+                <div className="relative">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 px-1 text-[9px] font-mono-num bg-[#C62828] text-white leading-tight">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
                 <span className="whitespace-nowrap leading-none">{item.shortLabel}</span>
               </button>
             );

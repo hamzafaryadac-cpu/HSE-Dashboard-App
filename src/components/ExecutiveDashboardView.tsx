@@ -13,7 +13,14 @@ import {
   CorporateLineChart,
 } from './SvgCharts';
 
-export type NavTarget = 'dashboard' | 'capa' | 'summary' | 'data' | 'settings';
+export type NavTarget =
+  | 'dashboard'
+  | 'capa'
+  | 'summary'
+  | 'data'
+  | 'pictures'
+  | 'approvals'
+  | 'settings';
 
 function StatusBox({ status }: { status: KpiStatus }) {
   const cls =

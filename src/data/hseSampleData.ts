@@ -1,3 +1,5 @@
+import type { ApprovedPicture } from '../types/collaboration';
+
 export type MonthCode =
   | 'Jan'
   | 'Feb'
@@ -206,7 +208,7 @@ export interface CustomLookupLists {
   capaSources: string[];
 }
 
-export type CorporateThemeId = 'navy' | 'slate' | 'emerald' | 'dark';
+export type CorporateThemeId = 'navy';
 
 export interface WorkbookSettings {
   dashboardTitle: string;
@@ -236,6 +238,7 @@ export interface WorkbookDataset {
   capas: CapaRow[];
   inspections: InspectionRow[];
   training: TrainingRow[];
+  pictures?: ApprovedPicture[];
 }
 
 export const DEFAULT_SETTINGS: WorkbookSettings = {

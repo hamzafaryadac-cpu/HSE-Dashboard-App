@@ -258,6 +258,10 @@ export async function buildHseWorkbookBuffer(dataset: WorkbookDataset): Promise<
     properties: { tabColor: { argb: DARK_GREY_TAB } },
     views: [{ state: 'frozen', ySplit: 5, showGridLines: true }],
   });
+  const picturesSheet = wb.addWorksheet('Hazard_Pictures', {
+    properties: { tabColor: { argb: GREY_TAB } },
+    views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
+  });
 
   const applyPrintSetup = (
     sheet: ExcelJS.Worksheet,
@@ -2666,6 +2670,7 @@ export async function buildHseWorkbookBuffer(dataset: WorkbookDataset): Promise<
     ['Data_Training', 'HSE Training Planned vs Completed'],
     ['Settings', 'Company Setup, Targets & Lookup Lists'],
     ['KPI_Definitions', 'Formula Guide, Worked Examples & OSHA Rules'],
+    ['Hazard_Pictures', 'Approved Hazard & Safety Evidence Photos'],
   ];
 
   tocSheets.forEach(([sheetName, desc], idx) => {
@@ -2683,7 +2688,7 @@ export async function buildHseWorkbookBuffer(dataset: WorkbookDataset): Promise<
     cDesc.border = thinBorder();
     cDesc.alignment = { vertical: 'middle', horizontal: 'left' };
   });
-  applyBoxBorder(coverSheet, 13, 23, 2, 3, NAVY);
+  applyBoxBorder(coverSheet, 13, 24, 2, 3, NAVY);
 
   // 5-Step How to Use Block (E13:F19)
   coverSheet.mergeCells('E13:F13');
@@ -2711,7 +2716,7 @@ export async function buildHseWorkbookBuffer(dataset: WorkbookDataset): Promise<
   });
   applyBoxBorder(coverSheet, 13, 18, 5, 6, NAVY);
 
-  applyPrintSetup(coverSheet, 'B2:F23', 1);
+  applyPrintSetup(coverSheet, 'B2:F24', 1);
 
   // =========================================================================
   // 11. KPI_DEFINITIONS SHEET
@@ -2867,6 +2872,115 @@ export async function buildHseWorkbookBuffer(dataset: WorkbookDataset): Promise<
   });
 
   applyPrintSetup(defSheet, `A1:K${oshaStart + classRules.length + 1}`, 0);
+
+  // =========================================================================
+  // 12. HAZARD_PICTURES SHEET (Approved Evidence Photos Embedded in Excel)
+  // =========================================================================
+  picturesSheet.columns = [
+    { width: 15 }, // A: Pic ID
+    { width: 20 }, // B: Category
+    { width: 16 }, // C: Department
+    { width: 16 }, // D: Linked Ref
+    { width: 26 }, // E: Title / Caption
+    { width: 18 }, // F: Uploaded By
+    { width: 18 }, // G: Approved By
+    { width: 13 }, // H: Date
+    { width: 32 }, // I: Notes / Observations
+    { width: 28 }, // J: Embedded Evidence Photo
+  ];
+
+  picturesSheet.mergeCells('A1:J1');
+  picturesSheet.getRow(1).height = 32;
+  styleBanner(
+    picturesSheet.getCell('A1'),
+    'APPROVED HAZARD REPORTING & HSE EVIDENCE PICTURES',
+    16
+  );
+
+  picturesSheet.mergeCells('A2:J2');
+  picturesSheet.getRow(2).height = 20;
+  const picSub = picturesSheet.getCell('A2');
+  picSub.value =
+    'Only Admin-approved field photos merged into the master register are embedded below.';
+  picSub.font = { name: 'Calibri', size: 10, italic: true, color: { argb: TEXT_MUTED } };
+  picSub.alignment = { vertical: 'middle', horizontal: 'left' };
+
+  const picHeaders = [
+    'Pic ID',
+    'Category',
+    'Department',
+    'Linked Ref',
+    'Title / Caption',
+    'Uploaded By',
+    'Approved By',
+    'Date',
+    'Notes / Observations',
+    'Embedded Evidence Photo',
+  ];
+  picturesSheet.getRow(4).height = 26;
+  picHeaders.forEach((h, i) => styleTableHeaderCell(picturesSheet.getCell(4, i + 1), h));
+
+  const approvedPics = Array.isArray(dataset.pictures) ? dataset.pictures : [];
+  if (approvedPics.length === 0) {
+    picturesSheet.mergeCells('A5:J5');
+    picturesSheet.getRow(5).height = 28;
+    const emptyCell = picturesSheet.getCell('A5');
+    emptyCell.value =
+      'No approved hazard or evidence photos attached yet. Upload photos in the Pictures tab and approve via Admin to include them in this sheet.';
+    styleFormulaCell(emptyCell, 'center');
+    applyPrintSetup(picturesSheet, 'A1:J6', 0);
+  } else {
+    approvedPics.forEach((pic, idx) => {
+      const r = 5 + idx;
+      picturesSheet.getRow(r).height = 105;
+      const vals = [
+        pic.id,
+        pic.category,
+        pic.department,
+        pic.linkedRef || '-',
+        pic.title || pic.id,
+        `${pic.uploadedByName} (${pic.uploadedByUserId})`,
+        pic.approvedBy || 'Admin',
+        (pic.approvedAt || pic.createdAt || '').slice(0, 10),
+        pic.notes || '-',
+        '',
+      ];
+      vals.forEach((val, ci) => {
+        const cell = picturesSheet.getCell(r, ci + 1);
+        cell.value = val;
+        const align: 'left' | 'center' =
+          ci === 0 || ci === 3 || ci === 7 ? 'center' : 'left';
+        styleFormulaCell(cell, align, undefined, ci === 0);
+        cell.alignment = { vertical: 'middle', horizontal: align, wrapText: true };
+      });
+
+      const dataUrl = pic.dataUrl || '';
+      const imgMatch = /^data:image\/(png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/i.exec(dataUrl);
+      if (imgMatch) {
+        try {
+          const ext = imgMatch[1].toLowerCase() === 'png' ? 'png' : 'jpeg';
+          const imageId = wb.addImage({
+            base64: imgMatch[2],
+            extension: ext,
+          });
+          picturesSheet.addImage(imageId, {
+            tl: { col: 9, row: r - 1 },
+            ext: { width: 175, height: 125 },
+            editAs: 'oneCell',
+          });
+        } catch {
+          const fallbackCell = picturesSheet.getCell(r, 10);
+          fallbackCell.value = pic.blobUrl || pic.title || 'Image unavailable';
+          styleFormulaCell(fallbackCell, 'center');
+        }
+      } else {
+        const linkCell = picturesSheet.getCell(r, 10);
+        linkCell.value = pic.blobUrl || pic.title || 'Attached in web portal';
+        styleFormulaCell(linkCell, 'center');
+      }
+    });
+    applyPrintSetup(picturesSheet, `A1:J${5 + approvedPics.length - 1}`, 0);
+  }
 
   // =========================================================================
   // SHEET PROTECTION (Optional — unlocked by default so charts/records edit freely)

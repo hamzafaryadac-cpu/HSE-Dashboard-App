@@ -29,6 +29,7 @@ import {
   isLti,
   isRecordable,
 } from '../data/kpiCalculator';
+import { SubmissionChanges, UserRole } from '../types/collaboration';
 
 type RegisterTab = 'incidents' | 'capa' | 'hours' | 'inspections' | 'training';
 
@@ -54,19 +55,31 @@ function loadInitialRegisterTab(): RegisterTab {
 }
 
 export function DataRegistersView({
+  userRole,
   dataset,
+  stagedChanges,
+  submittingMerge,
   onUpdateDataset,
+  onUpdateStagedChanges,
+  onSubmitForApproval,
   onResetSample,
 }: {
+  userRole: UserRole;
   dataset: WorkbookDataset;
+  stagedChanges: SubmissionChanges;
+  submittingMerge: boolean;
   onUpdateDataset: (next: WorkbookDataset) => void;
+  onUpdateStagedChanges: (next: SubmissionChanges) => void;
+  onSubmitForApproval: () => void;
   onResetSample: () => void;
 }) {
+  const isAdmin = userRole === 'admin';
   const [tab, setTab] = useState<RegisterTab>(loadInitialRegisterTab);
   const [deptFilter, setDeptFilter] = useState<string>('All');
   const [search, setSearch] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editingStaged, setEditingStaged] = useState(false);
 
   const formContainerRef = useRef<HTMLDivElement>(null);
 
@@ -254,40 +267,58 @@ export function DataRegistersView({
 
   const openAddForm = () => {
     resetFormsForAdd(tab);
+    setEditingStaged(!isAdmin);
     setShowAddForm(true);
   };
 
-  const startEditRow = (idx: number) => {
+  const startEditRow = (idx: number, staged = false) => {
+    if (!staged && !isAdmin) return;
     setEditingIndex(idx);
+    setEditingStaged(staged);
     setShowAddForm(true);
     if (tab === 'incidents') {
-      const r = dataset.incidents[idx];
+      const r = staged ? stagedChanges.incidents[idx] : dataset.incidents[idx];
       if (r) {
         const { id: _id, ...rest } = r;
         setIncForm({ ...rest, responsibility: r.responsibility || defaultResponsibilityForDept(r.department) });
       }
     } else if (tab === 'capa') {
-      const r = dataset.capas[idx];
+      const r = staged ? stagedChanges.capas[idx] : dataset.capas[idx];
       if (r) {
         const { id: _id, ...rest } = r;
         setCapaForm({ ...rest, responsibility: r.responsibility || defaultResponsibilityForDept(r.department) });
       }
     } else if (tab === 'hours') {
-      const r = dataset.hours[idx];
+      const r = staged ? stagedChanges.hours[idx] : dataset.hours[idx];
       if (r) setHoursForm({ ...r, responsibility: r.responsibility || defaultResponsibilityForDept(r.department) });
     } else if (tab === 'inspections') {
-      const r = dataset.inspections[idx];
+      const r = staged ? stagedChanges.inspections[idx] : dataset.inspections[idx];
       if (r) setInspForm({ ...r, responsibility: r.responsibility || defaultResponsibilityForDept(r.department) });
     } else if (tab === 'training') {
-      const r = dataset.training[idx];
+      const r = staged ? stagedChanges.training[idx] : dataset.training[idx];
       if (r) setTrainForm({ ...r, responsibility: r.responsibility || defaultResponsibilityForDept(r.department) });
     }
   };
 
-  const deleteRow = (idx: number) => {
-    if (editingIndex === idx) {
+  const deleteRow = (idx: number, staged = false) => {
+    if (!staged && !isAdmin) return;
+    if (editingIndex === idx && editingStaged === staged) {
       setEditingIndex(null);
       setShowAddForm(false);
+    }
+    if (staged) {
+      if (tab === 'incidents') {
+        onUpdateStagedChanges({ ...stagedChanges, incidents: stagedChanges.incidents.filter((_, i) => i !== idx) });
+      } else if (tab === 'capa') {
+        onUpdateStagedChanges({ ...stagedChanges, capas: stagedChanges.capas.filter((_, i) => i !== idx) });
+      } else if (tab === 'hours') {
+        onUpdateStagedChanges({ ...stagedChanges, hours: stagedChanges.hours.filter((_, i) => i !== idx) });
+      } else if (tab === 'inspections') {
+        onUpdateStagedChanges({ ...stagedChanges, inspections: stagedChanges.inspections.filter((_, i) => i !== idx) });
+      } else if (tab === 'training') {
+        onUpdateStagedChanges({ ...stagedChanges, training: stagedChanges.training.filter((_, i) => i !== idx) });
+      }
+      return;
     }
     if (tab === 'incidents') {
       onUpdateDataset({ ...dataset, incidents: dataset.incidents.filter((_, i) => i !== idx) });
@@ -305,13 +336,42 @@ export function DataRegistersView({
   const handleSaveIncident = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanResp = incForm.responsibility?.trim() || defaultResponsibilityForDept(incForm.department);
+    const lostDays = Number(incForm.lostDays) || 0;
+    const restrictedDays = Number(incForm.restrictedDays) || 0;
+
+    if (!isAdmin || editingStaged) {
+      if (editingIndex !== null && stagedChanges.incidents[editingIndex]) {
+        const updated = [...stagedChanges.incidents];
+        updated[editingIndex] = {
+          ...incForm,
+          id: updated[editingIndex].id,
+          lostDays,
+          restrictedDays,
+          responsibility: cleanResp,
+        };
+        onUpdateStagedChanges({ ...stagedChanges, incidents: updated });
+      } else {
+        const id = `DRAFT-INC-${stagedChanges.incidents.length + 1}`;
+        onUpdateStagedChanges({
+          ...stagedChanges,
+          incidents: [
+            ...stagedChanges.incidents,
+            { id, ...incForm, lostDays, restrictedDays, responsibility: cleanResp },
+          ],
+        });
+      }
+      setShowAddForm(false);
+      setEditingIndex(null);
+      return;
+    }
+
     if (editingIndex !== null && dataset.incidents[editingIndex]) {
       const updated = [...dataset.incidents];
       updated[editingIndex] = {
         ...incForm,
         id: updated[editingIndex].id,
-        lostDays: Number(incForm.lostDays) || 0,
-        restrictedDays: Number(incForm.restrictedDays) || 0,
+        lostDays,
+        restrictedDays,
         responsibility: cleanResp,
       };
       onUpdateDataset({ ...dataset, incidents: updated });
@@ -322,13 +382,7 @@ export function DataRegistersView({
         ...dataset,
         incidents: [
           ...dataset.incidents,
-          {
-            id,
-            ...incForm,
-            lostDays: Number(incForm.lostDays) || 0,
-            restrictedDays: Number(incForm.restrictedDays) || 0,
-            responsibility: cleanResp,
-          },
+          { id, ...incForm, lostDays, restrictedDays, responsibility: cleanResp },
         ],
       });
     }
@@ -340,6 +394,32 @@ export function DataRegistersView({
     e.preventDefault();
     if (!capaForm.description.trim()) return;
     const cleanResp = capaForm.responsibility?.trim() || defaultResponsibilityForDept(capaForm.department);
+
+    if (!isAdmin || editingStaged) {
+      if (editingIndex !== null && stagedChanges.capas[editingIndex]) {
+        const updated = [...stagedChanges.capas];
+        updated[editingIndex] = {
+          ...capaForm,
+          id: updated[editingIndex].id,
+          description: capaForm.description.trim(),
+          responsibility: cleanResp,
+        };
+        onUpdateStagedChanges({ ...stagedChanges, capas: updated });
+      } else {
+        const id = `DRAFT-CAPA-${stagedChanges.capas.length + 1}`;
+        onUpdateStagedChanges({
+          ...stagedChanges,
+          capas: [
+            ...stagedChanges.capas,
+            { id, ...capaForm, description: capaForm.description.trim(), responsibility: cleanResp },
+          ],
+        });
+      }
+      setShowAddForm(false);
+      setEditingIndex(null);
+      return;
+    }
+
     if (editingIndex !== null && dataset.capas[editingIndex]) {
       const updated = [...dataset.capas];
       updated[editingIndex] = {
@@ -375,6 +455,20 @@ export function DataRegistersView({
       contractorManHours: Number(hoursForm.contractorManHours) || 0,
       responsibility: hoursForm.responsibility?.trim() || defaultResponsibilityForDept(hoursForm.department),
     };
+
+    if (!isAdmin || editingStaged) {
+      if (editingIndex !== null && stagedChanges.hours[editingIndex]) {
+        const updated = [...stagedChanges.hours];
+        updated[editingIndex] = clean;
+        onUpdateStagedChanges({ ...stagedChanges, hours: updated });
+      } else {
+        onUpdateStagedChanges({ ...stagedChanges, hours: [...stagedChanges.hours, clean] });
+      }
+      setShowAddForm(false);
+      setEditingIndex(null);
+      return;
+    }
+
     if (editingIndex !== null && dataset.hours[editingIndex]) {
       const updated = [...dataset.hours];
       updated[editingIndex] = clean;
@@ -396,6 +490,20 @@ export function DataRegistersView({
       totalObservations: Number(inspForm.totalObservations) || 0,
       responsibility: inspForm.responsibility?.trim() || defaultResponsibilityForDept(inspForm.department),
     };
+
+    if (!isAdmin || editingStaged) {
+      if (editingIndex !== null && stagedChanges.inspections[editingIndex]) {
+        const updated = [...stagedChanges.inspections];
+        updated[editingIndex] = clean;
+        onUpdateStagedChanges({ ...stagedChanges, inspections: updated });
+      } else {
+        onUpdateStagedChanges({ ...stagedChanges, inspections: [...stagedChanges.inspections, clean] });
+      }
+      setShowAddForm(false);
+      setEditingIndex(null);
+      return;
+    }
+
     if (editingIndex !== null && dataset.inspections[editingIndex]) {
       const updated = [...dataset.inspections];
       updated[editingIndex] = clean;
@@ -418,6 +526,20 @@ export function DataRegistersView({
       employeesTrained: Number(trainForm.employeesTrained) || 0,
       responsibility: trainForm.responsibility?.trim() || defaultResponsibilityForDept(trainForm.department),
     };
+
+    if (!isAdmin || editingStaged) {
+      if (editingIndex !== null && stagedChanges.training[editingIndex]) {
+        const updated = [...stagedChanges.training];
+        updated[editingIndex] = clean;
+        onUpdateStagedChanges({ ...stagedChanges, training: updated });
+      } else {
+        onUpdateStagedChanges({ ...stagedChanges, training: [...stagedChanges.training, clean] });
+      }
+      setShowAddForm(false);
+      setEditingIndex(null);
+      return;
+    }
+
     if (editingIndex !== null && dataset.training[editingIndex]) {
       const updated = [...dataset.training];
       updated[editingIndex] = clean;
@@ -430,6 +552,7 @@ export function DataRegistersView({
   };
 
   const clearCurrentTable = () => {
+    if (!isAdmin) return;
     setShowAddForm(false);
     setEditingIndex(null);
     if (tab === 'incidents') onUpdateDataset({ ...dataset, incidents: [] });
@@ -494,6 +617,25 @@ export function DataRegistersView({
     'w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[var(--brand-primary)]';
   const labelCls = 'block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1';
 
+  const totalStagedRows =
+    stagedChanges.incidents.length +
+    stagedChanges.capas.length +
+    stagedChanges.hours.length +
+    stagedChanges.inspections.length +
+    stagedChanges.training.length +
+    stagedChanges.pictures.length;
+
+  const stagedTabRows =
+    tab === 'incidents'
+      ? stagedChanges.incidents
+      : tab === 'capa'
+      ? stagedChanges.capas
+      : tab === 'hours'
+      ? stagedChanges.hours
+      : tab === 'inspections'
+      ? stagedChanges.inspections
+      : stagedChanges.training;
+
   return (
     <div className="space-y-4">
       {/* Shared Datalist for Assigning Responsibility (Individuals or Sections) */}
@@ -503,36 +645,64 @@ export function DataRegistersView({
         ))}
       </datalist>
 
-      <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-        <div className="bg-[var(--brand-primary)] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      {/* Non-admin Session Staging Banner */}
+      {!isAdmin && totalStagedRows > 0 && (
+        <div className="border-2 border-[#F9A825] bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="text-xs text-slate-800">
+            <strong className="text-[#1F2A44]">Session Draft Ready ({totalStagedRows} items):</strong>{' '}
+            Your staged register rows and pictures are stored in browser <span className="font-mono-num">sessionStorage</span>. Submit for Admin approval to merge into the Master Excel workbook.
+          </div>
+          <button
+            type="button"
+            onClick={onSubmitForApproval}
+            disabled={submittingMerge}
+            className="px-4 py-2 text-xs font-semibold bg-[#2E7D32] text-white hover:bg-[#256628] disabled:opacity-60 shrink-0"
+          >
+            {submittingMerge ? 'Submitting...' : `Submit Drafts to Admin (${totalStagedRows})`}
+          </button>
+        </div>
+      )}
+
+      <div className="border border-slate-300 bg-white">
+        <div className="bg-[#1F2A44] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-base font-bold">Excel Data Registers (Full CRUD &amp; Responsibility Assignment)</h1>
+            <h1 className="text-base font-bold">
+              {isAdmin
+                ? 'Master Excel Data Registers (Admin CRUD & Responsibility)'
+                : 'HSE Data Registers (Stage Additions & Track Master Records)'}
+            </h1>
             <p className="text-xs text-slate-200">
-              All 5 tables include Assigned Responsibility (Individual / Section) and export directly into Excel Tables.
+              {isAdmin
+                ? 'All 5 tables include Assigned Responsibility and update the master workbook directly.'
+                : 'Add rows to your session draft below and submit for Admin approval to merge into the master file.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => (showAddForm ? (setShowAddForm(false), setEditingIndex(null)) : openAddForm())}
-              className="px-3 py-1.5 text-xs font-semibold bg-white text-[var(--brand-primary)] hover:bg-slate-100 whitespace-nowrap"
+              className="px-3 py-1.5 text-xs font-semibold bg-white text-[#1F2A44] hover:bg-slate-100 whitespace-nowrap"
             >
-              {showAddForm ? 'Cancel' : `+ Add ${TAB_LABELS[tab]}`}
+              {showAddForm ? 'Cancel' : isAdmin ? `+ Add ${TAB_LABELS[tab]}` : `+ Stage ${TAB_LABELS[tab]}`}
             </button>
-            <button
-              type="button"
-              onClick={clearCurrentTable}
-              className="px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10 whitespace-nowrap"
-            >
-              Clear Table
-            </button>
-            <button
-              type="button"
-              onClick={onResetSample}
-              className="px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10 whitespace-nowrap"
-            >
-              Reset Sample
-            </button>
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={clearCurrentTable}
+                  className="px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10 whitespace-nowrap"
+                >
+                  Clear Table
+                </button>
+                <button
+                  type="button"
+                  onClick={onResetSample}
+                  className="px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10 whitespace-nowrap"
+                >
+                  Reset Sample
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -971,6 +1141,77 @@ export function DataRegistersView({
           )}
         </AnimatePresence>
 
+        {/* USER SESSION-STAGED DRAFT ROWS FOR ACTIVE TAB */}
+        {!isAdmin && stagedTabRows.length > 0 && (
+          <div className="border-t border-slate-300 bg-[#FFFDF2] p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#1F2A44]">
+                Your Session Draft {TAB_LABELS[tab]}s ({stagedTabRows.length} waiting to submit)
+              </span>
+              <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#F9A825] text-black">
+                Pending Submission
+              </span>
+            </div>
+            <div className="space-y-2">
+              {stagedTabRows.map((row, sIdx) => (
+                <div
+                  key={sIdx}
+                  className="border border-[#F9A825] bg-white p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    {tab === 'incidents' && (
+                      <span>
+                        <strong>{(row as IncidentRow).date}</strong> · {(row as IncidentRow).department} ·{' '}
+                        {(row as IncidentRow).eventType} ({(row as IncidentRow).severity})
+                      </span>
+                    )}
+                    {tab === 'capa' && (
+                      <span>
+                        <strong>{(row as CapaRow).department}</strong> · {(row as CapaRow).priority} ·{' '}
+                        {(row as CapaRow).description}
+                      </span>
+                    )}
+                    {tab === 'hours' && (
+                      <span>
+                        <strong>{(row as HoursRow).month}</strong> · {(row as HoursRow).department} ·{' '}
+                        {(row as HoursRow).totalManHours.toLocaleString()} hrs
+                      </span>
+                    )}
+                    {tab === 'inspections' && (
+                      <span>
+                        <strong>{(row as InspectionRow).date}</strong> · {(row as InspectionRow).department} ·{' '}
+                        {(row as InspectionRow).type}
+                      </span>
+                    )}
+                    {tab === 'training' && (
+                      <span>
+                        <strong>{(row as TrainingRow).month}</strong> · {(row as TrainingRow).department} ·{' '}
+                        {(row as TrainingRow).employeesTrained}/{(row as TrainingRow).employeesRequired} trained
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditRow(sIdx, true)}
+                      className="px-2 py-1 text-[11px] font-semibold border border-slate-300 bg-white"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteRow(sIdx, true)}
+                      className="px-2 py-1 text-[11px] font-semibold border border-[#C62828] text-[#C62828] bg-white"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Empty State Banner */}
         {filteredCount === 0 && (
           <div className="p-8 text-center border-t border-[var(--border-color)] bg-[var(--surface-muted)] dark:bg-slate-800/50 space-y-3">
@@ -988,9 +1229,9 @@ export function DataRegistersView({
               <button
                 type="button"
                 onClick={openAddForm}
-                className="px-4 py-2 text-xs font-semibold bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)]"
+                className="px-4 py-2 text-xs font-semibold bg-[#1F2A44] text-white hover:bg-[#2C3A5C]"
               >
-                + Add First {TAB_LABELS[tab]}
+                {isAdmin ? `+ Add First ${TAB_LABELS[tab]}` : `+ Stage First ${TAB_LABELS[tab]}`}
               </button>
               {currentTotalCount > 0 && (
                 <button
@@ -1024,8 +1265,14 @@ export function DataRegistersView({
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-[var(--border-color)] bg-white dark:bg-slate-800">Edit</button>
-                      <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] bg-white dark:bg-slate-800">Del</button>
+                      {isAdmin ? (
+                        <>
+                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                      )}
                     </div>
                   </div>
                   <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
@@ -1051,8 +1298,14 @@ export function DataRegistersView({
                       <div className="font-semibold text-slate-900 dark:text-white mt-0.5">{r.description}</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-[var(--border-color)] bg-white dark:bg-slate-800">Edit</button>
-                      <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] bg-white dark:bg-slate-800">Del</button>
+                      {isAdmin ? (
+                        <>
+                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                      )}
                     </div>
                   </div>
                   <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
@@ -1078,8 +1331,14 @@ export function DataRegistersView({
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-[var(--border-color)] bg-white dark:bg-slate-800">Edit</button>
-                      <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] bg-white dark:bg-slate-800">Del</button>
+                      {isAdmin ? (
+                        <>
+                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                      )}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
@@ -1107,8 +1366,14 @@ export function DataRegistersView({
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-[var(--border-color)] bg-white dark:bg-slate-800">Edit</button>
-                      <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] bg-white dark:bg-slate-800">Del</button>
+                      {isAdmin ? (
+                        <>
+                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                      )}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
@@ -1132,8 +1397,14 @@ export function DataRegistersView({
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-[var(--border-color)] bg-white dark:bg-slate-800">Edit</button>
-                      <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] bg-white dark:bg-slate-800">Del</button>
+                      {isAdmin ? (
+                        <>
+                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                      )}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
@@ -1185,12 +1456,18 @@ export function DataRegistersView({
                       <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.rootCauseCategory}</td>
                       <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
                       <td className="px-2 py-1.5 text-center whitespace-nowrap">
-                        <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400 border border-[var(--border-color)] hover:bg-slate-100 dark:hover:bg-slate-800 mr-1">
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] hover:bg-[#FDECEA] dark:hover:bg-red-950/40">
-                          Del
-                        </button>
+                        {isAdmin ? (
+                          <>
+                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                              Edit
+                            </button>
+                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                              Del
+                            </button>
+                          </>
+                        ) : (
+                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1241,12 +1518,18 @@ export function DataRegistersView({
                           {r.daysOverdue}
                         </td>
                         <td className="px-2 py-1.5 text-center whitespace-nowrap">
-                          <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400 border border-[var(--border-color)] bg-white dark:bg-slate-800 hover:bg-slate-100 mr-1">
-                            Edit
-                          </button>
-                          <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] bg-white dark:bg-slate-800 hover:bg-[#FDECEA]">
-                            Del
-                          </button>
+                          {isAdmin ? (
+                            <>
+                              <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 bg-white hover:bg-slate-100 mr-1">
+                                Edit
+                              </button>
+                              <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white hover:bg-[#FDECEA]">
+                                Del
+                              </button>
+                            </>
+                          ) : (
+                            <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                          )}
                         </td>
                       </tr>
                     );
@@ -1280,12 +1563,18 @@ export function DataRegistersView({
                       <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.contractorManHours.toLocaleString()}</td>
                       <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
                       <td className="px-2 py-1.5 text-center whitespace-nowrap">
-                        <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400 border border-[var(--border-color)] hover:bg-slate-100 mr-1">
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] hover:bg-[#FDECEA]">
-                          Del
-                        </button>
+                        {isAdmin ? (
+                          <>
+                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                              Edit
+                            </button>
+                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                              Del
+                            </button>
+                          </>
+                        ) : (
+                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1328,12 +1617,18 @@ export function DataRegistersView({
                       <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center">{r.riskLevel}</td>
                       <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
                       <td className="px-2 py-1.5 text-center whitespace-nowrap">
-                        <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400 border border-[var(--border-color)] hover:bg-slate-100 mr-1">
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] hover:bg-[#FDECEA]">
-                          Del
-                        </button>
+                        {isAdmin ? (
+                          <>
+                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                              Edit
+                            </button>
+                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                              Del
+                            </button>
+                          </>
+                        ) : (
+                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1366,12 +1661,18 @@ export function DataRegistersView({
                       <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num font-medium">{r.employeesTrained}</td>
                       <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
                       <td className="px-2 py-1.5 text-center whitespace-nowrap">
-                        <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400 border border-[var(--border-color)] hover:bg-slate-100 mr-1">
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] dark:text-red-400 border border-[var(--border-color)] hover:bg-[#FDECEA]">
-                          Del
-                        </button>
+                        {isAdmin ? (
+                          <>
+                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                              Edit
+                            </button>
+                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                              Del
+                            </button>
+                          </>
+                        ) : (
+                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        )}
                       </td>
                     </tr>
                   ))}

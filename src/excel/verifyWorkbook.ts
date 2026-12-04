@@ -782,6 +782,7 @@ export async function verifyWorkbook(dataset?: WorkbookDataset): Promise<Verific
     'Data_Training',
     'Settings',
     'KPI_Definitions',
+    'Hazard_Pictures',
   ];
   const actualOrder = wbLoaded.worksheets.map((s) => s.name);
   const sheetOrderOk =
@@ -964,11 +965,11 @@ export async function verifyWorkbook(dataset?: WorkbookDataset): Promise<Verific
     monthSwitchChecks,
     dynamicRowAddOk,
     summaryLines: [
-      `1. Formula audit: ${evalRes.totalFormulas} formulas evaluated across 11 sheets with ${evalRes.errors.length} errors (#REF!/#DIV/0!/#NAME?/#VALUE!).`,
+      `1. Formula audit: ${evalRes.totalFormulas} formulas evaluated across 12 sheets with ${evalRes.errors.length} errors (#REF!/#DIV/0!/#NAME?/#VALUE!).`,
       `2. Month selector: Switching Dashboard!C4 (Dec/Jun/Feb) updates all KPI cards, YTD rates, and chart series dynamically.`,
       `3. Table expansion: 5 Excel Tables (tblHours, tblIncidents, tblCAPA, tblInspections, tblTraining) flow new rows directly to dashboards.`,
       `4. Reconciliation: CAPA Open (${capaOpenVal}) + Closed (${capaClosedVal}) = Total (${capaTotalNum}); Dept Incidents (${deptIncNum}) = Register (${regIncNum}).`,
-      `5. Layout & Print: 12 native 2D navy/grey charts, ${sparklinesCount} sparklines, landscape fit-to-1-page-wide print setup, and consistent borders verified.`,
+      `5. Layout & Print: 12 native 2D navy/grey charts, ${sparklinesCount} sparklines, ${ds.pictures?.length || 0} approved hazard photos, landscape fit-to-1-page-wide print setup verified.`,
     ],
   };
 }

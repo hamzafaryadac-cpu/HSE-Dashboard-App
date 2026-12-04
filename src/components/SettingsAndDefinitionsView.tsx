@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LogOut } from 'lucide-react';
 import {
-  CorporateThemeId,
   CustomKpiDef,
   CustomLookupLists,
   KPI_DEFINITIONS,
@@ -11,6 +10,7 @@ import {
   WorkbookDataset,
   WorkbookTargets,
 } from '../data/hseSampleData';
+import { PublicUser } from '../types/collaboration';
 import {
   DEFAULT_EXCEL_HELPER_ROWS,
   FORMULA_VARIABLES,
@@ -36,13 +36,6 @@ function loadInitialSettingsTab(): SettingsSubTab {
   return 'general';
 }
 
-const THEME_CARDS: { id: CorporateThemeId; label: string; desc: string; swatch: string }[] = [
-  { id: 'navy', label: 'Executive Navy', desc: 'Classic industrial corporate navy & slate', swatch: '#1F2A44' },
-  { id: 'slate', label: 'Industrial Slate', desc: 'Cool neutral charcoal steel palette', swatch: '#334155' },
-  { id: 'emerald', label: 'Safety Emerald', desc: 'HSE zero-harm deep forest green', swatch: '#0F4C3A' },
-  { id: 'dark', label: 'Midnight Dark', desc: 'High-contrast low-glare control room mode', swatch: '#2563EB' },
-];
-
 const OVERRIDABLE_CORE_KPIS: {
   id: 'KPI-05' | 'KPI-06' | 'KPI-07' | 'KPI-08';
   defaultName: string;
@@ -63,27 +56,27 @@ const LIST_META: { key: keyof CustomLookupLists; title: string; placeholder: str
 ];
 
 export function SettingsAndDefinitionsView({
+  currentUser,
   dataset,
   verification,
   verifying,
   onUpdateDataset,
   onRunVerify,
-  onChangeTheme,
   onLogout,
 }: {
+  currentUser: PublicUser;
   dataset: WorkbookDataset;
   verification: VerificationResult | null;
   verifying: boolean;
   onUpdateDataset: (next: WorkbookDataset) => void;
   onRunVerify: () => void;
-  onChangeTheme?: (next: CorporateThemeId) => void;
   onLogout?: () => void;
 }) {
+  const isAdmin = currentUser.role === 'admin';
   const { settings } = dataset;
   const snapshot = useMemo(() => computeDashboardSnapshot(dataset), [dataset]);
   const basis = settings.standardHoursBasis || 200000;
   const ltifrBasis = settings.ltifrBasis || 1000000;
-  const activeTheme: CorporateThemeId = settings.uiTheme || 'navy';
 
   const [subTab, setSubTab] = useState<SettingsSubTab>(loadInitialSettingsTab);
   const [showAllTargets, setShowAllTargets] = useState(true);
@@ -114,23 +107,27 @@ export function SettingsAndDefinitionsView({
   }, [subTab]);
 
   const updateSettings = (patch: Partial<typeof settings>) => {
+    if (!isAdmin) return;
     onUpdateDataset({
       ...dataset,
-      settings: { ...settings, ...patch },
+      settings: { ...settings, ...patch, uiTheme: 'navy' },
     });
   };
 
   const updateTarget = (key: keyof WorkbookTargets, val: number) => {
+    if (!isAdmin) return;
     onUpdateDataset({
       ...dataset,
       settings: {
         ...settings,
+        uiTheme: 'navy',
         targets: { ...settings.targets, [key]: Number.isFinite(val) ? val : 0 },
       },
     });
   };
 
   const addListItem = (listKey: keyof CustomLookupLists) => {
+    if (!isAdmin) return;
     const raw = (newListValue[listKey] || '').trim();
     if (!raw) return;
     const currentList = settings.customLists?.[listKey] || [];
@@ -148,6 +145,7 @@ export function SettingsAndDefinitionsView({
   };
 
   const removeListItem = (listKey: keyof CustomLookupLists, idx: number) => {
+    if (!isAdmin) return;
     const currentList = settings.customLists?.[listKey] || [];
     if (currentList.length <= 1) return;
     updateSettings({
@@ -162,6 +160,7 @@ export function SettingsAndDefinitionsView({
     kpiId: string,
     patch: { name?: string; unit?: string; formulaExpr?: string } | null
   ) => {
+    if (!isAdmin) return;
     const nextOverrides = { ...(settings.kpiFormulaOverrides || {}) };
     if (patch === null) {
       delete nextOverrides[kpiId];
@@ -172,6 +171,7 @@ export function SettingsAndDefinitionsView({
   };
 
   const insertToken = (token: string) => {
+    if (!isAdmin) return;
     if (activeFormulaTarget === 'new_custom') {
       setCkFormulaExpr((prev) => (prev.trim() ? `${prev.trim()} ${token}` : token));
     } else {
@@ -183,6 +183,7 @@ export function SettingsAndDefinitionsView({
   };
 
   const startEditCustomKpi = (idx: number) => {
+    if (!isAdmin) return;
     const ck = settings.customKpis[idx];
     if (!ck) return;
     setEditingKpiIdx(idx);
@@ -198,6 +199,7 @@ export function SettingsAndDefinitionsView({
 
   const handleSaveCustomKpi = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     if (!ckName.trim() || !ckFormulaExpr.trim()) return;
     const list = [...(settings.customKpis || [])];
     const parsedTarget = ckTarget.trim() === '' ? null : Number(ckTarget);
@@ -227,6 +229,7 @@ export function SettingsAndDefinitionsView({
   };
 
   const deleteCustomKpi = (idx: number) => {
+    if (!isAdmin) return;
     const next = (settings.customKpis || []).filter((_, i) => i !== idx);
     updateSettings({ customKpis: next });
     if (editingKpiIdx === idx) {
@@ -241,7 +244,7 @@ export function SettingsAndDefinitionsView({
   const customKpis = settings.customKpis || [];
 
   const subTabs: { id: SettingsSubTab; label: string }[] = [
-    { id: 'general', label: 'General & Theme' },
+    { id: 'general', label: 'General & Account' },
     { id: 'targets', label: 'Targets & Audit' },
     { id: 'lists', label: 'Dropdown Lists' },
     { id: 'formulas', label: 'Formulas & Custom KPIs' },
@@ -249,18 +252,24 @@ export function SettingsAndDefinitionsView({
   ];
 
   const inputCls =
-    'w-full border border-[var(--border-color)] bg-[var(--surface-muted)] dark:bg-slate-800 text-slate-900 dark:text-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-[var(--brand-primary)]';
-  const labelCls = 'block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-xs';
+    'w-full border border-slate-300 bg-[#F2F4F7] text-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:bg-white focus:border-[#1F2A44] disabled:opacity-70';
+  const labelCls = 'block font-semibold text-slate-700 mb-1 text-xs';
 
   return (
     <div className="space-y-4">
+      {!isAdmin && (
+        <div className="border border-[#1F2A44] bg-[#EEF2F7] px-4 py-2.5 text-xs font-medium text-[#1F2A44]">
+          Read-only view: Only the Admin account can modify master company settings, targets, dropdown lists, or KPI formulas.
+        </div>
+      )}
+
       {/* Uncluttered Sub-Tab Header */}
-      <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-        <div className="bg-[var(--brand-primary)] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="border border-slate-300 bg-white">
+        <div className="bg-[#1F2A44] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-base font-bold">Settings, Theme Customizer &amp; Formula Engine</h1>
+            <h1 className="text-base font-bold">Settings, KPI Targets &amp; Formula Engine</h1>
             <p className="text-xs text-slate-200">
-              Configure corporate theme, KPI targets, Excel dropdown lists, custom formulas, and session access.
+              Executive Navy workspace configuration, KPI targets, Excel dropdown lists, custom formulas, and account access.
             </p>
           </div>
           {onLogout && (
@@ -270,13 +279,13 @@ export function SettingsAndDefinitionsView({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>Sign Out ({currentUser.userId})</span>
             </button>
           )}
         </div>
 
         {/* Clean wrapped sub-tabs — zero horizontal scrollbar */}
-        <div className="p-3 bg-[var(--surface-muted)] dark:bg-slate-800 border-t border-[var(--border-color)] grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
+        <div className="p-3 bg-[#F2F4F7] border-t border-slate-300 grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
           {subTabs.map((t) => (
             <button
               key={t.id}
@@ -284,8 +293,8 @@ export function SettingsAndDefinitionsView({
               onClick={() => setSubTab(t.id)}
               className={`px-3 py-2 text-xs font-semibold transition-colors ${
                 subTab === t.id
-                  ? 'bg-[var(--brand-primary)] text-white'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-[var(--border-color)] hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F2A44] text-white'
+                  : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
               }`}
             >
               {t.label}
@@ -309,7 +318,7 @@ export function SettingsAndDefinitionsView({
                 <div className="bg-[var(--brand-primary)] text-white px-4 py-2.5 text-xs font-semibold">
                   COMPANY, BRANDING &amp; EXCEL EDITABILITY SETTINGS
                 </div>
-                <div className="p-4 space-y-3">
+                <fieldset disabled={!isAdmin} className="p-4 space-y-3 border-0 m-0">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="sm:col-span-2">
                       <label className={labelCls}>Dashboard Main Title</label>
@@ -450,55 +459,47 @@ export function SettingsAndDefinitionsView({
                       </select>
                     </div>
                   </div>
-                </div>
+                </fieldset>
               </div>
 
-              {/* Theme Base Design Selector */}
-              <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900 flex flex-col justify-between">
+              {/* Locked Executive Navy & Account Summary */}
+              <div className="border border-slate-300 bg-white flex flex-col justify-between">
                 <div>
-                  <div className="bg-[var(--brand-primary)] text-white px-4 py-2.5 text-xs font-semibold">
-                    THEME &amp; VISUAL WORKSPACE DESIGN
+                  <div className="bg-[#1F2A44] text-white px-4 py-2.5 text-xs font-semibold">
+                    ACCOUNT SESSION &amp; CORPORATE DESIGN STANDARD
                   </div>
-                  <div className="p-4 space-y-3">
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Select an industry corporate color theme. Applied via live DOM theme attributes and persisted in sessionStorage.
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {THEME_CARDS.map((tc) => {
-                        const selected = activeTheme === tc.id;
-                        return (
-                          <button
-                            key={tc.id}
-                            type="button"
-                            onClick={() => {
-                              updateSettings({ uiTheme: tc.id });
-                              onChangeTheme?.(tc.id);
-                            }}
-                            className={`text-left p-3.5 border transition-colors ${
-                              selected
-                                ? 'border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] dark:bg-slate-800'
-                                : 'border-[var(--border-color)] bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-slate-900 dark:text-white">{tc.label}</span>
-                              <span
-                                className="w-4 h-4 shrink-0 border border-black/15"
-                                style={{ backgroundColor: tc.swatch }}
-                              />
-                            </div>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">{tc.desc}</div>
-                          </button>
-                        );
-                      })}
+                  <div className="p-4 space-y-3 text-xs">
+                    <div className="border-2 border-[#1F2A44] bg-[#EEF2F7] p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-[#1F2A44]">Executive Navy (Locked Default)</div>
+                        <div className="text-[11px] text-slate-600 mt-0.5">
+                          Standard corporate Navy (#1F2A44) across web dashboards and exported Excel workbooks.
+                        </div>
+                      </div>
+                      <span className="w-6 h-6 shrink-0 bg-[#1F2A44] border border-black/15" />
+                    </div>
+
+                    <div className="border border-slate-300 bg-white p-3.5 space-y-1.5">
+                      <div className="font-bold text-[#1F2A44]">Signed-In Account Details</div>
+                      <div className="text-slate-700">
+                        Name: <strong>{currentUser.name}</strong>
+                      </div>
+                      <div className="text-slate-700 font-mono-num">
+                        User ID: <strong>{currentUser.userId}</strong> · Role:{' '}
+                        <strong className="uppercase">{currentUser.role}</strong>
+                      </div>
+                      <div className="text-[11px] text-slate-500 pt-1">
+                        {isAdmin
+                          ? 'Admin privileges: Approve & merge user submissions, manage user accounts, edit master registers, and download merged .xlsx workbooks.'
+                          : 'Team Member privileges: Stage register entries & hazard pictures in sessionStorage, submit for Admin approval, and track read receipts.'}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 border-t border-[var(--border-color)] bg-[var(--surface-muted)] dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-400">
-                  Active Session Storage Keys: <span className="font-mono-num">itswf_auth_session</span>,{' '}
-                  <span className="font-mono-num">itswf_hse_dataset_session</span>,{' '}
-                  <span className="font-mono-num">itswf_ui_theme</span>
+                <div className="p-4 border-t border-slate-300 bg-[#F2F4F7] text-xs text-slate-600">
+                  Draft Staging Key:{' '}
+                  <span className="font-mono-num">itswf_user_draft_{currentUser.userId}</span>
                 </div>
               </div>
             </div>
@@ -506,8 +507,8 @@ export function SettingsAndDefinitionsView({
 
           {/* TAB 2: Targets & Audit */}
           {subTab === 'targets' && (
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-              <div className="bg-[var(--brand-primary)] text-white px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+            <div className="border border-slate-300 bg-white">
+              <div className="bg-[#1F2A44] text-white px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
                 <span>KPI TARGETS &amp; WORKBOOK VERIFICATION</span>
                 <div className="flex items-center gap-2">
                   <button
@@ -517,18 +518,20 @@ export function SettingsAndDefinitionsView({
                   >
                     {showAllTargets ? 'Show Core 4' : 'Show All 19'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={onRunVerify}
-                    disabled={verifying}
-                    className="bg-white text-[var(--brand-primary)] px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-100 disabled:opacity-50"
-                  >
-                    {verifying ? 'Verifying...' : 'Run Formula & OOXML Audit'}
-                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={onRunVerify}
+                      disabled={verifying}
+                      className="bg-white text-[#1F2A44] px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-100 disabled:opacity-50"
+                    >
+                      {verifying ? 'Verifying...' : 'Run Formula & OOXML Audit'}
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 text-xs border-b border-[var(--border-color)]">
+              <fieldset disabled={!isAdmin} className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 text-xs border-b border-[var(--border-color)] m-0">
                 <div>
                   <label className={labelCls}>TRIR Target</label>
                   <input type="number" step="0.05" value={settings.targets.trir} onChange={(e) => updateTarget('trir', Number(e.target.value))} className={`${inputCls} font-mono-num`} />
@@ -610,14 +613,14 @@ export function SettingsAndDefinitionsView({
                     </div>
                   </>
                 )}
-              </div>
+              </fieldset>
 
               {verification && (
-                <div className="p-4 text-xs space-y-2 bg-[var(--surface-muted)] dark:bg-slate-800/50">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--brand-primary)] dark:text-blue-400">
+                <div className="p-4 text-xs space-y-2 bg-[#F2F4F7]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[#1F2A44]">
                     <span>Workbook Audit Result: {verification.passed ? 'PASSED' : 'CHECK ERRORS'}</span>
                     <span className="font-mono-num">
-                      11 Sheets · {verification.tablesCount} Tables · {verification.chartsCount} Native Charts · {verification.sparklinesCount} Sparklines
+                      12 Sheets · {verification.tablesCount} Tables · {verification.chartsCount} Native Charts · {verification.sparklinesCount} Sparklines
                     </span>
                   </div>
                   <ul className="space-y-1 text-slate-700 dark:text-slate-300">
