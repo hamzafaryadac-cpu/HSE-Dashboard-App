@@ -1,13 +1,13 @@
 import crypto from 'crypto';
 import type { IncomingMessage } from 'http';
-import type { PublicUser, UserRole } from '../src/types/collaboration.ts';
+import type { PublicUser, UserRole } from '../src/types/collaboration';
 import {
-  type AppStore,
+  AppStore,
   loadAppStore,
   timingSafeStringMatch,
   toPublicUser,
   verifyPasswordHash,
-} from './storage.ts';
+} from './storage';
 
 export interface TokenPayload {
   sub: string; // userId

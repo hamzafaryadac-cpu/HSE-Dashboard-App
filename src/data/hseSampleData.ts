@@ -1,4 +1,4 @@
-import type { ApprovedPicture } from '../types/collaboration.ts';
+import type { ApprovedPicture } from '../types/collaboration';
 
 export type MonthCode =
   | 'Jan'

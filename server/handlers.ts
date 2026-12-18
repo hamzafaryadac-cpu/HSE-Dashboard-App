@@ -1,38 +1,38 @@
 import crypto from 'crypto';
-import type { ServerlessRequest, ServerlessResponse } from '../api/_utils.ts';
+import type { ServerlessRequest, ServerlessResponse } from '../api/_utils';
 import {
   normalizeDatasetPayload,
   parseJsonBody,
   sendBuffer,
   sendJson,
-} from '../api/_utils.ts';
-import type {
+} from '../api/_utils';
+import {
   CapaRow,
   HoursRow,
   IncidentRow,
   InspectionRow,
   TrainingRow,
   WorkbookDataset,
-} from '../src/data/hseSampleData.ts';
-import { buildHseWorkbookBuffer } from '../src/excel/workbookBuilder.ts';
-import { verifyWorkbook } from '../src/excel/verifyWorkbook.ts';
+} from '../src/data/hseSampleData';
+import { buildHseWorkbookBuffer } from '../src/excel/workbookBuilder';
+import { verifyWorkbook } from '../src/excel/verifyWorkbook';
 import {
+  ApprovedPicture,
+  MergeSubmission,
   PICTURE_CATEGORIES,
-  type ApprovedPicture,
-  type MergeSubmission,
-  type PictureCategory,
-  type PublicUser,
-  type SeenReceipt,
-  type StagedPicture,
-  type SubmissionChanges,
-  type UserRole,
-} from '../src/types/collaboration.ts';
+  PictureCategory,
+  PublicUser,
+  SeenReceipt,
+  StagedPicture,
+  SubmissionChanges,
+  UserRole,
+} from '../src/types/collaboration';
 import {
   authenticateRequest,
   isAdminConfigured,
   signAuthToken,
   verifyLoginCredentials,
-} from './auth.ts';
+} from './auth';
 import {
   deletePictureAsset,
   detectStorageMode,
@@ -42,7 +42,7 @@ import {
   persistPictureAsset,
   saveAppStore,
   toPublicUser,
-} from './storage.ts';
+} from './storage';
 
 function sanitizeText(val: unknown, maxLen: number): string {
   if (typeof val !== 'string') return '';

@@ -1,9 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import type { ServerlessRequest, ServerlessResponse } from './api/_utils.ts';
+import type { ServerlessRequest, ServerlessResponse } from './api/_utils';
 import {
   handleAuthEndpoint,
   handleExportWorkbookEndpoint,
@@ -12,7 +11,7 @@ import {
   handleUsersEndpoint,
   handleVerifyWorkbookEndpoint,
   handleWorkspaceEndpoint,
-} from './server/handlers.ts';
+} from './server/handlers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,13 +45,7 @@ async function startServer() {
   app.all('/api/export-workbook', wrapHandler(handleExportWorkbookEndpoint));
   app.all('/api/verify-workbook', wrapHandler(handleVerifyWorkbookEndpoint));
 
-  const distDir = path.join(__dirname, 'dist');
-  const isProduction =
-    process.env.NODE_ENV === 'production' ||
-    (process.env.NODE_ENV !== 'development' &&
-      fs.existsSync(path.join(distDir, 'index.html')));
-
-  if (!isProduction) {
+  if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -60,13 +53,14 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const distDir = path.join(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  const PORT = Number(process.env.PORT) || 3000;
+  const PORT = 3000;
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`ITSWF HSE KPI & CAPA Server running on http://0.0.0.0:${PORT}`);
   });

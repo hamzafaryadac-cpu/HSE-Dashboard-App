@@ -1,5 +1,5 @@
-import { sendJson, type ServerlessRequest, type ServerlessResponse } from './_utils.ts';
-import { handleSubmissionsEndpoint } from '../server/handlers.ts';
+import { sendJson, ServerlessRequest, ServerlessResponse } from './_utils';
+import { handleSubmissionsEndpoint } from '../server/handlers';
 
 export default async function handler(req: ServerlessRequest, res: ServerlessResponse) {
   try {
