@@ -8,7 +8,7 @@ import {
   evaluateCustomFormula,
   evaluateKpiStatus,
 } from '../data/kpiCalculator';
-import { formatCustomKpiValue } from './ExecutiveDashboardView';
+import { SemanticStatusTag, formatCustomKpiValue } from './ExecutiveDashboardView';
 import { MiniSparkline } from './SvgCharts';
 
 interface SummaryRowSpec {
@@ -131,45 +131,31 @@ export function KpiSummaryView({
       (!q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q))
   );
 
-  const statusBadge = (st: KpiStatus) => {
-    const cls =
-      st === 'On Target'
-        ? 'bg-[#2E7D32] text-white'
-        : st === 'Warning'
-        ? 'bg-[#F9A825] text-black'
-        : st === 'Off Target'
-        ? 'bg-[#C62828] text-white'
-        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
-    return (
-      <span className={`inline-block w-full px-2 py-0.5 text-center text-[11px] font-semibold ${cls}`}>
-        {st}
-      </span>
-    );
-  };
-
   return (
-    <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-      <div className="bg-[var(--brand-primary)] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-base font-bold">KPI Summary — Monthly, YTD &amp; 12-Month Sparkline Matrix</h1>
-          <p className="text-xs text-slate-200">
+          <h1 className="text-lg sm:text-xl font-bold text-[#1F2A44]">
+            KPI Summary Matrix &amp; 12-Month Sparklines
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
             Active Month: {settings.reportingMonth} {settings.reportingYear} · {rows.length} Live KPIs (31 Core + {customKpis.length} Custom)
           </p>
         </div>
       </div>
 
-      {/* Uncluttered Category Tabs & Search */}
-      <div className="px-4 py-3 bg-[var(--surface-muted)] dark:bg-slate-800 border-b border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
+      {/* Category Tabs & Search */}
+      <div className="px-5 py-3 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="grid grid-cols-3 sm:inline-flex rounded-lg border border-slate-200 bg-white p-1 gap-1">
           {(['All', 'Lagging', 'Leading', 'CAPA', 'Custom'] as CategoryFilter[]).map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                 categoryFilter === cat
-                  ? 'bg-[var(--brand-primary)] text-white'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-[var(--border-color)] hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F2A44] text-white'
+                  : 'text-slate-600 hover:text-[#1F2A44]'
               }`}
             >
               {cat}
@@ -182,12 +168,12 @@ export function KpiSummaryView({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search KPI name or ID..."
-          className="border border-[var(--border-color)] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs w-full sm:w-56 focus:outline-none"
+          className="rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs w-full sm:w-64 focus:outline-none focus:border-[#1F2A44]"
         />
       </div>
 
-      {/* Mobile Single-Column KPI Cards (zero horizontal scrolling!) */}
-      <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+      {/* Mobile Single-Column KPI Cards — Spacious 2x2 grid */}
+      <div className="md:hidden divide-y divide-slate-100">
         {filteredRows.map((r, idx) => {
           const act = r.getVal(current);
           const ytdVal = r.getVal(ytd);
@@ -202,39 +188,39 @@ export function KpiSummaryView({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.16, delay: Math.min(idx * 0.015, 0.2) }}
-              className="p-3.5 space-y-2.5"
+              className="p-4 space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                  <div className="text-[11px] font-mono-num text-slate-500">
                     {r.id} · {r.cat} · {r.unit}
                   </div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">{r.name}</div>
+                  <div className="text-xs font-bold text-[#1F2A44] mt-0.5">{r.name}</div>
                 </div>
-                <div className="w-24 shrink-0">{statusBadge(status)}</div>
+                <SemanticStatusTag status={status} />
               </div>
 
-              <div className="grid grid-cols-4 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
+              <div className="grid grid-cols-2 gap-2.5 text-[11px] font-mono-num bg-slate-50 rounded-lg p-3">
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">{settings.reportingMonth}</div>
-                  <div className="font-bold text-[var(--brand-primary)] dark:text-blue-400">{r.fmt(act)}</div>
+                  <div className="text-slate-500">{settings.reportingMonth}</div>
+                  <div className="font-bold text-[#1F2A44] text-sm">{r.fmt(act)}</div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">YTD</div>
-                  <div className="font-semibold text-slate-900 dark:text-white">{r.fmt(ytdVal)}</div>
+                  <div className="text-slate-500">YTD</div>
+                  <div className="font-semibold text-slate-900 text-sm">{r.fmt(ytdVal)}</div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Target</div>
-                  <div>{r.target === null ? '-' : r.fmt(r.target)}</div>
+                  <div className="text-slate-500">Target</div>
+                  <div className="text-slate-700">{r.target === null ? '-' : r.fmt(r.target)}</div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Var</div>
-                  <div>{variance === null ? '-' : r.fmt(variance)}</div>
+                  <div className="text-slate-500">Variance</div>
+                  <div className="text-slate-700">{variance === null ? '-' : r.fmt(variance)}</div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">12-Month Trend</span>
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <span className="text-[11px] text-slate-500">12-Month Trend</span>
                 <MiniSparkline values={series} />
               </div>
             </motion.div>
@@ -246,21 +232,21 @@ export function KpiSummaryView({
       <div className="hidden md:block overflow-x-auto clean-scroll">
         <table className="w-full text-xs border-collapse">
           <thead>
-            <tr className="bg-[var(--brand-primary)] text-white border-b border-slate-700">
-              <th className="px-2 py-2 text-center whitespace-nowrap">ID</th>
-              <th className="px-2 py-2 text-center whitespace-nowrap">Cat</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap">KPI Name</th>
-              <th className="px-2 py-2 text-right whitespace-nowrap">Target</th>
-              <th className="px-2 py-2 text-right whitespace-nowrap">Actual ({settings.reportingMonth})</th>
-              <th className="px-2 py-2 text-right whitespace-nowrap">YTD</th>
-              <th className="px-2 py-2 text-right whitespace-nowrap">Var</th>
-              <th className="px-2 py-2 text-center whitespace-nowrap">Status</th>
-              <th className="px-2 py-2 text-center whitespace-nowrap">12-Mo Trend</th>
+            <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <th className="px-3 py-2.5 text-center whitespace-nowrap">ID</th>
+              <th className="px-2 py-2.5 text-center whitespace-nowrap">Cat</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">KPI Name</th>
+              <th className="px-2 py-2.5 text-right whitespace-nowrap">Target</th>
+              <th className="px-2 py-2.5 text-right whitespace-nowrap">Actual ({settings.reportingMonth})</th>
+              <th className="px-2 py-2.5 text-right whitespace-nowrap">YTD</th>
+              <th className="px-2 py-2.5 text-right whitespace-nowrap">Var</th>
+              <th className="px-3 py-2.5 text-center whitespace-nowrap">Status</th>
+              <th className="px-2 py-2.5 text-center whitespace-nowrap">12-Mo Trend</th>
               {MONTHS.map((m) => (
                 <th
                   key={m}
-                  className={`px-2 py-2 text-right whitespace-nowrap ${
-                    m === settings.reportingMonth ? 'bg-black/25' : ''
+                  className={`px-2 py-2.5 text-right whitespace-nowrap ${
+                    m === settings.reportingMonth ? 'bg-[#EEF2F7] text-[#1F2A44] font-bold' : ''
                   }`}
                 >
                   {m}
@@ -282,34 +268,36 @@ export function KpiSummaryView({
               return (
                 <tr
                   key={r.id}
-                  className={`border-b border-slate-200 dark:border-slate-800 ${
-                    idx % 2 === 1 ? 'bg-slate-50/70 dark:bg-slate-800/40' : 'bg-white dark:bg-slate-900'
+                  className={`border-b border-slate-100 hover:bg-slate-50/80 ${
+                    idx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'
                   }`}
                 >
-                  <td className="px-2 py-1.5 text-center font-mono-num text-slate-500 dark:text-slate-400">{r.id}</td>
-                  <td className="px-2 py-1.5 text-center text-slate-600 dark:text-slate-400">{r.cat}</td>
-                  <td className="px-3 py-1.5 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">{r.name}</td>
-                  <td className="px-2 py-1.5 text-right font-mono-num text-slate-600 dark:text-slate-400">
+                  <td className="px-3 py-2 text-center font-mono-num text-slate-500">{r.id}</td>
+                  <td className="px-2 py-2 text-center text-slate-500">{r.cat}</td>
+                  <td className="px-3 py-2 font-medium text-slate-900 whitespace-nowrap">{r.name}</td>
+                  <td className="px-2 py-2 text-right font-mono-num text-slate-500">
                     {r.target === null ? '-' : r.fmt(r.target)}
                   </td>
-                  <td className="px-2 py-1.5 text-right font-mono-num font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                  <td className="px-2 py-2 text-right font-mono-num font-bold text-[#1F2A44]">
                     {r.fmt(act)}
                   </td>
-                  <td className="px-2 py-1.5 text-right font-mono-num font-semibold">{r.fmt(ytdVal)}</td>
-                  <td className="px-2 py-1.5 text-right font-mono-num text-slate-600 dark:text-slate-400">
+                  <td className="px-2 py-2 text-right font-mono-num font-semibold text-slate-900">{r.fmt(ytdVal)}</td>
+                  <td className="px-2 py-2 text-right font-mono-num text-slate-500">
                     {variance === null ? '-' : r.fmt(variance)}
                   </td>
-                  <td className="px-2 py-1">{statusBadge(status)}</td>
-                  <td className="px-2 py-1 text-center">
+                  <td className="px-3 py-1.5 text-center">
+                    <SemanticStatusTag status={status} />
+                  </td>
+                  <td className="px-2 py-1.5 text-center">
                     <MiniSparkline values={series} />
                   </td>
                   {series.map((v, mIdx) => (
                     <td
                       key={MONTHS[mIdx]}
-                      className={`px-2 py-1.5 text-right font-mono-num ${
+                      className={`px-2 py-2 text-right font-mono-num ${
                         MONTHS[mIdx] === settings.reportingMonth
-                          ? 'bg-[var(--brand-soft)] dark:bg-slate-800 font-semibold'
-                          : 'text-slate-700 dark:text-slate-300'
+                          ? 'bg-[#EEF2F7] font-semibold text-[#1F2A44]'
+                          : 'text-slate-600'
                       }`}
                     >
                       {r.fmt(v)}

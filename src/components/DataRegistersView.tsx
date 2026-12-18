@@ -91,7 +91,6 @@ export function DataRegistersView({
     }
   }, [tab]);
 
-  // DOM focus & smooth scroll when opening Add/Edit form
   useEffect(() => {
     if (!showAddForm || !formContainerRef.current) return;
     formContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -123,7 +122,6 @@ export function DataRegistersView({
   const defaultDate = `${defaultYear}-${String(MONTHS.indexOf(defaultMonth) + 1).padStart(2, '0')}-28`;
   const defaultResp = defaultResponsibilityForDept(depts[0]);
 
-  // Incident form state
   const [incForm, setIncForm] = useState<Omit<IncidentRow, 'id'>>({
     date: defaultDate,
     department: depts[0],
@@ -139,7 +137,6 @@ export function DataRegistersView({
     responsibility: defaultResp,
   });
 
-  // CAPA form state
   const [capaForm, setCapaForm] = useState<Omit<CapaRow, 'id'>>({
     source: capaSources[0] as CapaRow['source'],
     sourceReference: 'MANUAL-ENTRY',
@@ -157,7 +154,6 @@ export function DataRegistersView({
     responsibility: defaultResp,
   });
 
-  // Hours form state
   const [hoursForm, setHoursForm] = useState<HoursRow>({
     month: defaultMonth,
     department: depts[0],
@@ -168,7 +164,6 @@ export function DataRegistersView({
     responsibility: defaultResp,
   });
 
-  // Inspection form state
   const [inspForm, setInspForm] = useState<InspectionRow>({
     date: defaultDate,
     department: depts[0],
@@ -183,7 +178,6 @@ export function DataRegistersView({
     responsibility: defaultResp,
   });
 
-  // Training form state
   const [trainForm, setTrainForm] = useState<TrainingRow>({
     month: defaultMonth,
     department: depts[0],
@@ -614,8 +608,8 @@ export function DataRegistersView({
   ];
 
   const inputCls =
-    'w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[var(--brand-primary)]';
-  const labelCls = 'block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1';
+    'w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-3 py-2 text-xs focus:outline-none focus:border-[#1F2A44]';
+  const labelCls = 'block text-[11px] font-semibold text-slate-700 mb-1';
 
   const totalStagedRows =
     stagedChanges.incidents.length +
@@ -636,9 +630,22 @@ export function DataRegistersView({
       ? stagedChanges.inspections
       : stagedChanges.training;
 
+  const editingIncId =
+    editingIndex !== null
+      ? editingStaged
+        ? stagedChanges.incidents[editingIndex]?.id
+        : dataset.incidents[editingIndex]?.id
+      : undefined;
+
+  const editingCapaId =
+    editingIndex !== null
+      ? editingStaged
+        ? stagedChanges.capas[editingIndex]?.id
+        : dataset.capas[editingIndex]?.id
+      : undefined;
+
   return (
-    <div className="space-y-4">
-      {/* Shared Datalist for Assigning Responsibility (Individuals or Sections) */}
+    <div className="space-y-5">
       <datalist id="responsibility-suggestions">
         {responsibilitySuggestions.map((s) => (
           <option key={s} value={s} />
@@ -647,41 +654,43 @@ export function DataRegistersView({
 
       {/* Non-admin Session Staging Banner */}
       {!isAdmin && totalStagedRows > 0 && (
-        <div className="border-2 border-[#F9A825] bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs text-slate-800">
             <strong className="text-[#1F2A44]">Session Draft Ready ({totalStagedRows} items):</strong>{' '}
-            Your staged register rows and pictures are stored in browser <span className="font-mono-num">sessionStorage</span>. Submit for Admin approval to merge into the Master Excel workbook.
+            Your staged register rows and pictures are saved in browser{' '}
+            <span className="font-mono-num font-medium">sessionStorage</span>. Submit for Admin approval to merge into the master file.
           </div>
           <button
             type="button"
             onClick={onSubmitForApproval}
             disabled={submittingMerge}
-            className="px-4 py-2 text-xs font-semibold bg-[#2E7D32] text-white hover:bg-[#256628] disabled:opacity-60 shrink-0"
+            className="rounded-lg px-4 py-2 text-xs font-semibold bg-[#16A34A] text-white hover:bg-[#15803D] disabled:opacity-60 shrink-0 min-h-[38px]"
           >
-            {submittingMerge ? 'Submitting...' : `Submit Drafts to Admin (${totalStagedRows})`}
+            {submittingMerge ? 'Submitting...' : `Submit Drafts (${totalStagedRows})`}
           </button>
         </div>
       )}
 
-      <div className="border border-slate-300 bg-white">
-        <div className="bg-[#1F2A44] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+        {/* Clean Light Card Header */}
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-base font-bold">
+            <h1 className="text-lg sm:text-xl font-bold text-[#1F2A44]">
               {isAdmin
-                ? 'Master Excel Data Registers (Admin CRUD & Responsibility)'
-                : 'HSE Data Registers (Stage Additions & Track Master Records)'}
+                ? 'Master Excel Data Registers'
+                : 'HSE Data Registers'}
             </h1>
-            <p className="text-xs text-slate-200">
+            <p className="text-xs text-slate-500 mt-0.5">
               {isAdmin
-                ? 'All 5 tables include Assigned Responsibility and update the master workbook directly.'
-                : 'Add rows to your session draft below and submit for Admin approval to merge into the master file.'}
+                ? 'All 5 tables support Assigned Responsibility and sync directly to the master workbook.'
+                : 'Stage additions in your session draft below and submit for Admin approval to merge.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => (showAddForm ? (setShowAddForm(false), setEditingIndex(null)) : openAddForm())}
-              className="px-3 py-1.5 text-xs font-semibold bg-white text-[#1F2A44] hover:bg-slate-100 whitespace-nowrap"
+              className="rounded-lg px-3.5 py-2 text-xs font-semibold bg-[#1F2A44] text-white hover:bg-[#2A385B] whitespace-nowrap min-h-[38px]"
             >
               {showAddForm ? 'Cancel' : isAdmin ? `+ Add ${TAB_LABELS[tab]}` : `+ Stage ${TAB_LABELS[tab]}`}
             </button>
@@ -690,14 +699,14 @@ export function DataRegistersView({
                 <button
                   type="button"
                   onClick={clearCurrentTable}
-                  className="px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10 whitespace-nowrap"
+                  className="rounded-lg px-3 py-2 text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap min-h-[38px]"
                 >
                   Clear Table
                 </button>
                 <button
                   type="button"
                   onClick={onResetSample}
-                  className="px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10 whitespace-nowrap"
+                  className="rounded-lg px-3 py-2 text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap min-h-[38px]"
                 >
                   Reset Sample
                 </button>
@@ -706,11 +715,11 @@ export function DataRegistersView({
           </div>
         </div>
 
-        {/* Uncluttered Sub-Tabs (Clean dropdown on mobile, wrapped buttons on desktop — zero scrollbar) */}
-        <div className="px-4 py-3 bg-[var(--surface-muted)] dark:bg-slate-800 border-t border-[var(--border-color)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Mobile clean selector */}
+        {/* Sub-Tabs & Filters */}
+        <div className="px-5 py-3 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Mobile selector */}
           <div className="sm:hidden">
-            <label htmlFor="mobile-register-select" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor="mobile-register-select" className="block text-[11px] font-semibold text-slate-600 mb-1">
               Active Data Sheet
             </label>
             <select
@@ -721,7 +730,7 @@ export function DataRegistersView({
                 setShowAddForm(false);
                 setEditingIndex(null);
               }}
-              className="w-full border border-[var(--brand-primary)] bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-3 py-2 text-xs font-bold"
+              className="w-full rounded-lg border border-slate-300 bg-white text-[#1F2A44] px-3 py-2 text-xs font-bold"
             >
               {registerOptions.map(([k, lbl]) => (
                 <option key={k} value={k}>
@@ -731,8 +740,8 @@ export function DataRegistersView({
             </select>
           </div>
 
-          {/* Desktop clean sub-tabs */}
-          <div className="hidden sm:flex flex-wrap items-center gap-1.5">
+          {/* Desktop sub-tabs */}
+          <div className="hidden sm:inline-flex flex-wrap rounded-lg border border-slate-200 bg-white p-1 gap-1">
             {registerOptions.map(([k, lbl]) => (
               <button
                 key={k}
@@ -742,10 +751,10 @@ export function DataRegistersView({
                   setShowAddForm(false);
                   setEditingIndex(null);
                 }}
-                className={`px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
                   tab === k
-                    ? 'bg-[var(--brand-primary)] text-white'
-                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-[var(--border-color)] hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-[#1F2A44] text-white'
+                    : 'text-slate-600 hover:text-[#1F2A44]'
                 }`}
               >
                 {lbl}
@@ -757,7 +766,7 @@ export function DataRegistersView({
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="border border-[var(--border-color)] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-slate-300 bg-white text-slate-900 px-3 py-2 text-xs focus:outline-none focus:border-[#1F2A44]"
             >
               <option value="All">All Departments</option>
               {depts.map((d) => (
@@ -771,12 +780,12 @@ export function DataRegistersView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search rows or assigned..."
-              className="border border-[var(--border-color)] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs w-full sm:w-48"
+              className="rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs w-full sm:w-52 focus:outline-none focus:border-[#1F2A44]"
             />
           </div>
         </div>
 
-        {/* Add / Edit Forms for ALL 5 Registers with Assigned Responsibility */}
+        {/* Add / Edit Forms */}
         <AnimatePresence initial={false}>
           {showAddForm && (
             <motion.div
@@ -785,12 +794,16 @@ export function DataRegistersView({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="border-t border-[var(--border-color)] bg-[var(--brand-soft)] dark:bg-slate-800/80"
+              className="border-b border-slate-200 bg-[#EEF2F7]/65"
             >
               {tab === 'incidents' && (
-                <form onSubmit={handleSaveIncident} className="p-4 space-y-3">
-                  <div className="text-xs font-bold text-[var(--brand-primary)] dark:text-blue-400">
-                    {editingIndex !== null ? `Edit Incident (${dataset.incidents[editingIndex]?.id})` : 'Add New Incident Row'}
+                <form onSubmit={handleSaveIncident} className="p-5 space-y-3">
+                  <div className="text-xs font-bold text-[#1F2A44]">
+                    {editingIndex !== null
+                      ? `Edit Incident (${editingIncId || 'Draft'})`
+                      : isAdmin
+                      ? 'Add New Incident Row'
+                      : 'Stage New Incident Row'}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                     <div>
@@ -815,11 +828,11 @@ export function DataRegistersView({
                     </div>
                     <div>
                       <label className={labelCls}>Severity / Lost Days</label>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1.5">
                         <select value={incForm.severity} onChange={(e) => setIncForm({ ...incForm, severity: e.target.value as IncidentRow['severity'] })} className={`${inputCls} w-1/2`}>
                           {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
                         </select>
-                        <input type="number" min={0} value={incForm.lostDays} onChange={(e) => setIncForm({ ...incForm, lostDays: Number(e.target.value) })} className={`${inputCls} w-1/2`} />
+                        <input type="number" min={0} value={incForm.lostDays} onChange={(e) => setIncForm({ ...incForm, lostDays: Number(e.target.value) })} className={`${inputCls} w-1/2 font-mono-num`} />
                       </div>
                     </div>
                     <div>
@@ -842,14 +855,14 @@ export function DataRegistersView({
                     </div>
                     <div>
                       <label className={labelCls}>Restricted Days</label>
-                      <input type="number" min={0} value={incForm.restrictedDays} onChange={(e) => setIncForm({ ...incForm, restrictedDays: Number(e.target.value) })} className={inputCls} />
+                      <input type="number" min={0} value={incForm.restrictedDays} onChange={(e) => setIncForm({ ...incForm, restrictedDays: Number(e.target.value) })} className={`${inputCls} font-mono-num`} />
                     </div>
                     <div>
                       <label className={labelCls}>Linked CAPA ID</label>
                       <input type="text" value={incForm.linkedCapaId} onChange={(e) => setIncForm({ ...incForm, linkedCapaId: e.target.value })} className={inputCls} />
                     </div>
                     <div>
-                      <label className={labelCls}>Assigned Responsibility (Individual / Section)</label>
+                      <label className={labelCls}>Assigned Responsibility</label>
                       <input
                         type="text"
                         list="responsibility-suggestions"
@@ -860,7 +873,7 @@ export function DataRegistersView({
                       />
                     </div>
                     <div>
-                      <button type="submit" className="w-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-3 py-2 text-xs font-semibold">
+                      <button type="submit" className="w-full rounded-lg bg-[#1F2A44] hover:bg-[#2A385B] text-white px-3 py-2 text-xs font-semibold min-h-[38px]">
                         {editingIndex !== null ? 'Update Incident' : 'Save Incident Row'}
                       </button>
                     </div>
@@ -869,9 +882,13 @@ export function DataRegistersView({
               )}
 
               {tab === 'capa' && (
-                <form onSubmit={handleSaveCapa} className="p-4 space-y-3">
-                  <div className="text-xs font-bold text-[var(--brand-primary)] dark:text-blue-400">
-                    {editingIndex !== null ? `Edit CAPA (${dataset.capas[editingIndex]?.id})` : 'Add New CAPA Row'}
+                <form onSubmit={handleSaveCapa} className="p-5 space-y-3">
+                  <div className="text-xs font-bold text-[#1F2A44]">
+                    {editingIndex !== null
+                      ? `Edit CAPA (${editingCapaId || 'Draft'})`
+                      : isAdmin
+                      ? 'Add New CAPA Row'
+                      : 'Stage New CAPA Row'}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                     <div>
@@ -882,7 +899,7 @@ export function DataRegistersView({
                     </div>
                     <div>
                       <label className={labelCls}>Department / Action</label>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1.5">
                         <select value={capaForm.department} onChange={(e) => setCapaForm({ ...capaForm, department: e.target.value })} className={`${inputCls} w-1/2`}>
                           {depts.map((d) => <option key={d} value={d}>{d}</option>)}
                         </select>
@@ -897,7 +914,7 @@ export function DataRegistersView({
                     </div>
                     <div>
                       <label className={labelCls}>Priority / Owner</label>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1.5">
                         <select value={capaForm.priority} onChange={(e) => setCapaForm({ ...capaForm, priority: e.target.value as CapaRow['priority'] })} className={`${inputCls} w-1/2`}>
                           {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
                         </select>
@@ -945,7 +962,7 @@ export function DataRegistersView({
                       </select>
                     </div>
                     <div>
-                      <button type="submit" className="w-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-3 py-2 text-xs font-semibold">
+                      <button type="submit" className="w-full rounded-lg bg-[#1F2A44] hover:bg-[#2A385B] text-white px-3 py-2 text-xs font-semibold min-h-[38px]">
                         {editingIndex !== null ? 'Update CAPA' : 'Save CAPA Row'}
                       </button>
                     </div>
@@ -954,8 +971,8 @@ export function DataRegistersView({
               )}
 
               {tab === 'hours' && (
-                <form onSubmit={handleSaveHours} className="p-4 space-y-3">
-                  <div className="text-xs font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                <form onSubmit={handleSaveHours} className="p-5 space-y-3">
+                  <div className="text-xs font-bold text-[#1F2A44]">
                     {editingIndex !== null ? 'Edit Hours & Headcount Row' : 'Add New Hours & Headcount Row'}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
@@ -988,7 +1005,7 @@ export function DataRegistersView({
                       <input type="number" min={0} value={hoursForm.contractorManHours} onChange={(e) => setHoursForm({ ...hoursForm, contractorManHours: Number(e.target.value) })} className={`${inputCls} font-mono-num`} required />
                     </div>
                     <div>
-                      <label className={labelCls}>Assigned Responsibility (Individual / Section)</label>
+                      <label className={labelCls}>Assigned Responsibility</label>
                       <input
                         type="text"
                         list="responsibility-suggestions"
@@ -999,7 +1016,7 @@ export function DataRegistersView({
                       />
                     </div>
                     <div>
-                      <button type="submit" className="w-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-3 py-2 text-xs font-semibold">
+                      <button type="submit" className="w-full rounded-lg bg-[#1F2A44] hover:bg-[#2A385B] text-white px-3 py-2 text-xs font-semibold min-h-[38px]">
                         {editingIndex !== null ? 'Update Hours' : 'Save Hours Row'}
                       </button>
                     </div>
@@ -1008,8 +1025,8 @@ export function DataRegistersView({
               )}
 
               {tab === 'inspections' && (
-                <form onSubmit={handleSaveInspection} className="p-4 space-y-3">
-                  <div className="text-xs font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                <form onSubmit={handleSaveInspection} className="p-5 space-y-3">
+                  <div className="text-xs font-bold text-[#1F2A44]">
                     {editingIndex !== null ? 'Edit Inspection / Observation Row' : 'Add New Inspection / Observation Row'}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
@@ -1031,7 +1048,7 @@ export function DataRegistersView({
                     </div>
                     <div>
                       <label className={labelCls}>Planned / Completed</label>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1.5">
                         <select value={inspForm.planned} onChange={(e) => setInspForm({ ...inspForm, planned: e.target.value as 'Y' | 'N' })} className={`${inputCls} w-1/2`}>
                           <option value="Y">Planned: Y</option>
                           <option value="N">Planned: N</option>
@@ -1065,7 +1082,7 @@ export function DataRegistersView({
                       <input type="number" min={0} value={inspForm.totalObservations} onChange={(e) => setInspForm({ ...inspForm, totalObservations: Number(e.target.value) })} className={`${inputCls} font-mono-num`} required />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className={labelCls}>Assigned Responsibility (Individual / Section)</label>
+                      <label className={labelCls}>Assigned Responsibility</label>
                       <input
                         type="text"
                         list="responsibility-suggestions"
@@ -1076,7 +1093,7 @@ export function DataRegistersView({
                       />
                     </div>
                     <div>
-                      <button type="submit" className="w-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-3 py-2 text-xs font-semibold">
+                      <button type="submit" className="w-full rounded-lg bg-[#1F2A44] hover:bg-[#2A385B] text-white px-3 py-2 text-xs font-semibold min-h-[38px]">
                         {editingIndex !== null ? 'Update Inspection' : 'Save Inspection Row'}
                       </button>
                     </div>
@@ -1085,8 +1102,8 @@ export function DataRegistersView({
               )}
 
               {tab === 'training' && (
-                <form onSubmit={handleSaveTraining} className="p-4 space-y-3">
-                  <div className="text-xs font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                <form onSubmit={handleSaveTraining} className="p-5 space-y-3">
+                  <div className="text-xs font-bold text-[#1F2A44]">
                     {editingIndex !== null ? 'Edit Training Compliance Row' : 'Add New Training Compliance Row'}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
@@ -1119,7 +1136,7 @@ export function DataRegistersView({
                       <input type="number" min={0} value={trainForm.employeesTrained} onChange={(e) => setTrainForm({ ...trainForm, employeesTrained: Number(e.target.value) })} className={`${inputCls} font-mono-num`} required />
                     </div>
                     <div>
-                      <label className={labelCls}>Assigned Responsibility (Individual / Section)</label>
+                      <label className={labelCls}>Assigned Responsibility</label>
                       <input
                         type="text"
                         list="responsibility-suggestions"
@@ -1130,7 +1147,7 @@ export function DataRegistersView({
                       />
                     </div>
                     <div>
-                      <button type="submit" className="w-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-3 py-2 text-xs font-semibold">
+                      <button type="submit" className="w-full rounded-lg bg-[#1F2A44] hover:bg-[#2A385B] text-white px-3 py-2 text-xs font-semibold min-h-[38px]">
                         {editingIndex !== null ? 'Update Training' : 'Save Training Row'}
                       </button>
                     </div>
@@ -1143,12 +1160,12 @@ export function DataRegistersView({
 
         {/* USER SESSION-STAGED DRAFT ROWS FOR ACTIVE TAB */}
         {!isAdmin && stagedTabRows.length > 0 && (
-          <div className="border-t border-slate-300 bg-[#FFFDF2] p-4 space-y-2.5">
+          <div className="border-b border-amber-200 bg-amber-50/40 p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-[#1F2A44]">
-                Your Session Draft {TAB_LABELS[tab]}s ({stagedTabRows.length} waiting to submit)
+                Your Session Draft {TAB_LABELS[tab]}s ({stagedTabRows.length} awaiting submission)
               </span>
-              <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#F9A825] text-black">
+              <span className="px-2 py-0.5 rounded-md border border-amber-200 text-[10px] font-semibold bg-amber-50 text-[#D97706]">
                 Pending Submission
               </span>
             </div>
@@ -1156,7 +1173,7 @@ export function DataRegistersView({
               {stagedTabRows.map((row, sIdx) => (
                 <div
                   key={sIdx}
-                  className="border border-[#F9A825] bg-white p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="rounded-lg border border-amber-200 bg-white p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     {tab === 'incidents' && (
@@ -1194,14 +1211,14 @@ export function DataRegistersView({
                     <button
                       type="button"
                       onClick={() => startEditRow(sIdx, true)}
-                      className="px-2 py-1 text-[11px] font-semibold border border-slate-300 bg-white"
+                      className="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold border border-slate-300 bg-white"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => deleteRow(sIdx, true)}
-                      className="px-2 py-1 text-[11px] font-semibold border border-[#C62828] text-[#C62828] bg-white"
+                      className="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold border border-red-200 text-[#DC2626] bg-white"
                     >
                       Remove
                     </button>
@@ -1214,22 +1231,22 @@ export function DataRegistersView({
 
         {/* Empty State Banner */}
         {filteredCount === 0 && (
-          <div className="p-8 text-center border-t border-[var(--border-color)] bg-[var(--surface-muted)] dark:bg-slate-800/50 space-y-3">
-            <div className="text-sm font-semibold text-[var(--brand-primary)] dark:text-white">
+          <div className="p-10 text-center bg-slate-50/50 space-y-3">
+            <div className="text-sm font-semibold text-[#1F2A44]">
               {currentTotalCount === 0
                 ? `Data_${tab.charAt(0).toUpperCase() + tab.slice(1)} is currently empty.`
                 : 'No rows match the current Department / search filter.'}
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-slate-500">
               {currentTotalCount === 0
                 ? `Add your own ${TAB_LABELS[tab].toLowerCase()} records manually — KPI cards, charts, and Excel export will update automatically.`
                 : 'Reset filters or add a new record to this register.'}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={openAddForm}
-                className="px-4 py-2 text-xs font-semibold bg-[#1F2A44] text-white hover:bg-[#2C3A5C]"
+                className="rounded-lg px-4 py-2 text-xs font-semibold bg-[#1F2A44] text-white hover:bg-[#2A385B]"
               >
                 {isAdmin ? `+ Add First ${TAB_LABELS[tab]}` : `+ Stage First ${TAB_LABELS[tab]}`}
               </button>
@@ -1240,7 +1257,7 @@ export function DataRegistersView({
                     setDeptFilter('All');
                     setSearch('');
                   }}
-                  className="px-4 py-2 text-xs font-semibold border border-[var(--border-color)] bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="rounded-lg px-4 py-2 text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                 >
                   Clear Filters
                 </button>
@@ -1249,33 +1266,33 @@ export function DataRegistersView({
           </div>
         )}
 
-        {/* MOBILE SINGLE-COLUMN RECORD CARDS (zero horizontal table scrolling on phones!) */}
+        {/* MOBILE SINGLE-COLUMN RECORD CARDS */}
         {filteredCount > 0 && (
-          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="md:hidden divide-y divide-slate-100">
             {tab === 'incidents' &&
               filteredIncidents.map(({ r, idx }) => (
-                <div key={`${r.id}-${idx}`} className="p-3.5 space-y-2 text-xs">
+                <div key={`${r.id}-${idx}`} className="p-4 space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-mono-num font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                      <div className="font-mono-num font-bold text-[#1F2A44]">
                         {r.id} · {r.date} ({getMonthFromDate(r.date)})
                       </div>
-                      <div className="font-semibold text-slate-900 dark:text-white mt-0.5">
+                      <div className="font-semibold text-slate-900 mt-0.5">
                         {r.eventType} · {r.severity}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isAdmin ? (
                         <>
-                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
-                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                          <button type="button" onClick={() => startEditRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold border border-slate-300 bg-white min-h-[34px]">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold text-[#DC2626] border border-red-200 bg-white min-h-[34px]">Del</button>
                         </>
                       ) : (
-                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        <span className="text-[11px] font-medium text-[#16A34A]">Master</span>
                       )}
                     </div>
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                  <div className="text-[11px] text-slate-600 space-y-0.5">
                     <div>{r.department} · {r.location} · {r.rootCauseCategory}</div>
                     <div>
                       Assigned: <strong>{r.responsibility || defaultResponsibilityForDept(r.department)}</strong>
@@ -1289,30 +1306,30 @@ export function DataRegistersView({
 
             {tab === 'capa' &&
               filteredCapas.map(({ r, idx }) => (
-                <div key={`${r.id}-${idx}`} className={`p-3.5 space-y-2 text-xs ${r.status === 'Overdue' ? 'bg-[#FDECEA]/60 dark:bg-red-950/25' : ''}`}>
+                <div key={`${r.id}-${idx}`} className={`p-4 space-y-2 text-xs ${r.status === 'Overdue' ? 'bg-red-50/40' : ''}`}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-mono-num font-bold text-[var(--brand-primary)] dark:text-blue-400">
-                        {r.id} · {r.status}
+                      <div className="font-mono-num font-bold text-[#1F2A44]">
+                        {r.id} · <span className={r.status === 'Overdue' ? 'text-[#DC2626]' : ''}>{r.status}</span>
                       </div>
-                      <div className="font-semibold text-slate-900 dark:text-white mt-0.5">{r.description}</div>
+                      <div className="font-semibold text-slate-900 mt-0.5">{r.description}</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isAdmin ? (
                         <>
-                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
-                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                          <button type="button" onClick={() => startEditRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold border border-slate-300 bg-white min-h-[34px]">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold text-[#DC2626] border border-red-200 bg-white min-h-[34px]">Del</button>
                         </>
                       ) : (
-                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        <span className="text-[11px] font-medium text-[#16A34A]">Master</span>
                       )}
                     </div>
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                  <div className="text-[11px] text-slate-600 space-y-0.5">
                     <div>{r.department} · {r.priority} · Owner: {r.owner}</div>
                     <div>Assigned: <strong>{r.responsibility || defaultResponsibilityForDept(r.department)}</strong></div>
                     <div className="font-mono-num">
-                      Raised: {r.dateRaised} · Target: {r.targetDate} · Overdue: <strong className={r.daysOverdue > 0 ? 'text-[#C62828] dark:text-red-400' : ''}>{r.daysOverdue}d</strong>
+                      Raised: {r.dateRaised} · Target: {r.targetDate} · Overdue: <strong className={r.daysOverdue > 0 ? 'text-[#DC2626]' : ''}>{r.daysOverdue}d</strong>
                     </div>
                   </div>
                 </div>
@@ -1320,28 +1337,28 @@ export function DataRegistersView({
 
             {tab === 'hours' &&
               filteredHours.map(({ r, idx }) => (
-                <div key={`${r.month}-${r.department}-${idx}`} className="p-3.5 space-y-2 text-xs">
+                <div key={`${r.month}-${r.department}-${idx}`} className="p-4 space-y-2.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                      <div className="font-bold text-[#1F2A44]">
                         {r.month} · {r.department}
                       </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                      <div className="text-[11px] text-slate-600">
                         Assigned: <strong>{r.responsibility || defaultResponsibilityForDept(r.department)}</strong>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isAdmin ? (
                         <>
-                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
-                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                          <button type="button" onClick={() => startEditRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold border border-slate-300 bg-white min-h-[34px]">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold text-[#DC2626] border border-red-200 bg-white min-h-[34px]">Del</button>
                         </>
                       ) : (
-                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        <span className="text-[11px] font-medium text-[#16A34A]">Master</span>
                       )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-slate-50 rounded-lg p-2.5">
                     <div>Headcount: <strong>{r.averageHeadcount.toLocaleString()}</strong></div>
                     <div>Total Hrs: <strong>{r.totalManHours.toLocaleString()}</strong></div>
                     <div>Overtime: <strong>{r.overtimeHours.toLocaleString()}</strong></div>
@@ -1352,31 +1369,31 @@ export function DataRegistersView({
 
             {tab === 'inspections' &&
               filteredInspections.map(({ r, idx }) => (
-                <div key={`${r.date}-${r.department}-${idx}`} className="p-3.5 space-y-2 text-xs">
+                <div key={`${r.date}-${r.department}-${idx}`} className="p-4 space-y-2.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-mono-num font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                      <div className="font-mono-num font-bold text-[#1F2A44]">
                         {r.date} · {r.department}
                       </div>
-                      <div className="font-semibold text-slate-900 dark:text-white">
+                      <div className="font-semibold text-slate-900">
                         {r.type} · Risk: {r.riskLevel}
                       </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                      <div className="text-[11px] text-slate-600">
                         Assigned: <strong>{r.responsibility || defaultResponsibilityForDept(r.department)}</strong>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isAdmin ? (
                         <>
-                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
-                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                          <button type="button" onClick={() => startEditRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold border border-slate-300 bg-white min-h-[34px]">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold text-[#DC2626] border border-red-200 bg-white min-h-[34px]">Del</button>
                         </>
                       ) : (
-                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        <span className="text-[11px] font-medium text-[#16A34A]">Master</span>
                       )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-slate-50 rounded-lg p-2.5">
                     <div>Planned/Done: <strong>{r.planned} / {r.completed}</strong></div>
                     <div>Findings: <strong>{r.findingsClosed}/{r.findingsRaised}</strong></div>
                     <div>PPE Obs: <strong>{r.ppeCompliantObservations}/{r.totalObservations}</strong></div>
@@ -1386,28 +1403,28 @@ export function DataRegistersView({
 
             {tab === 'training' &&
               filteredTraining.map(({ r, idx }) => (
-                <div key={`${r.month}-${r.department}-${idx}`} className="p-3.5 space-y-2 text-xs">
+                <div key={`${r.month}-${r.department}-${idx}`} className="p-4 space-y-2.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                      <div className="font-bold text-[#1F2A44]">
                         {r.month} · {r.department}
                       </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                      <div className="text-[11px] text-slate-600">
                         Assigned: <strong>{r.responsibility || defaultResponsibilityForDept(r.department)}</strong>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isAdmin ? (
                         <>
-                          <button type="button" onClick={() => startEditRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold border border-slate-300 bg-white">Edit</button>
-                          <button type="button" onClick={() => deleteRow(idx)} className="px-2.5 py-1 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white">Del</button>
+                          <button type="button" onClick={() => startEditRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold border border-slate-300 bg-white min-h-[34px]">Edit</button>
+                          <button type="button" onClick={() => deleteRow(idx)} className="rounded-lg px-3 py-1.5 text-[11px] font-semibold text-[#DC2626] border border-red-200 bg-white min-h-[34px]">Del</button>
                         </>
                       ) : (
-                        <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                        <span className="text-[11px] font-medium text-[#16A34A]">Master</span>
                       )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-num bg-slate-50 rounded-lg p-2.5">
                     <div>Sessions: <strong>{r.trainingsCompleted}/{r.trainingsPlanned}</strong></div>
                     <div>Employees: <strong>{r.employeesTrained}/{r.employeesRequired}</strong></div>
                   </div>
@@ -1418,55 +1435,55 @@ export function DataRegistersView({
 
         {/* DESKTOP DATA TABLES */}
         {filteredCount > 0 && (
-          <div className="hidden md:block overflow-x-auto max-h-[540px] clean-scroll">
+          <div className="hidden md:block overflow-x-auto max-h-[560px] clean-scroll">
             {tab === 'incidents' && (
               <table className="w-full text-xs border-collapse">
-                <thead className="sticky top-0 bg-[var(--brand-primary)] text-white">
+                <thead className="sticky top-0 bg-slate-50 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-2.5 py-2 text-left">ID</th>
-                    <th className="px-2.5 py-2 text-center">Date</th>
-                    <th className="px-2 py-2 text-center">Month (F)</th>
-                    <th className="px-2.5 py-2 text-left">Department</th>
-                    <th className="px-2.5 py-2 text-left">Location</th>
-                    <th className="px-2.5 py-2 text-left">Event Type</th>
-                    <th className="px-2 py-2 text-center">Severity</th>
-                    <th className="px-2 py-2 text-right">Lost</th>
-                    <th className="px-2 py-2 text-center">Rec? (F)</th>
-                    <th className="px-2 py-2 text-center">LTI? (F)</th>
-                    <th className="px-2 py-2 text-center">DART? (F)</th>
-                    <th className="px-2.5 py-2 text-left">Root Cause</th>
-                    <th className="px-2.5 py-2 text-left">Responsibility</th>
-                    <th className="px-2.5 py-2 text-center">Actions</th>
+                    <th className="px-3 py-2.5 text-left">ID</th>
+                    <th className="px-2.5 py-2.5 text-center">Date</th>
+                    <th className="px-2 py-2.5 text-center">Month</th>
+                    <th className="px-2.5 py-2.5 text-left">Department</th>
+                    <th className="px-2.5 py-2.5 text-left">Location</th>
+                    <th className="px-2.5 py-2.5 text-left">Event Type</th>
+                    <th className="px-2 py-2.5 text-center">Severity</th>
+                    <th className="px-2 py-2.5 text-right">Lost</th>
+                    <th className="px-2 py-2.5 text-center">Rec</th>
+                    <th className="px-2 py-2.5 text-center">LTI</th>
+                    <th className="px-2 py-2.5 text-center">DART</th>
+                    <th className="px-2.5 py-2.5 text-left">Root Cause</th>
+                    <th className="px-2.5 py-2.5 text-left">Responsibility</th>
+                    <th className="px-3 py-2.5 text-center">{isAdmin ? 'Actions' : 'Record'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredIncidents.map(({ r, idx }) => (
-                    <tr key={`${r.id}-${idx}`} className="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 font-mono-num whitespace-nowrap">{r.id}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center font-mono-num whitespace-nowrap">{r.date}</td>
-                      <td className="px-2 py-1.5 text-center font-semibold">{getMonthFromDate(r.date)}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.department}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.location}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 font-medium whitespace-nowrap">{r.eventType}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center">{r.severity}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.lostDays}</td>
-                      <td className="px-2 py-1.5 text-center font-semibold">{isRecordable(r.eventType) ? 'Yes' : 'No'}</td>
-                      <td className="px-2 py-1.5 text-center font-semibold">{isLti(r.eventType) ? 'Yes' : 'No'}</td>
-                      <td className="px-2 py-1.5 text-center font-semibold">{isDart(r.eventType) ? 'Yes' : 'No'}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.rootCauseCategory}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
-                      <td className="px-2 py-1.5 text-center whitespace-nowrap">
+                    <tr key={`${r.id}-${idx}`} className="border-b border-slate-100 hover:bg-slate-50/70">
+                      <td className="px-3 py-2 font-mono-num text-[#1F2A44] font-medium whitespace-nowrap">{r.id}</td>
+                      <td className="px-2.5 py-2 text-center font-mono-num whitespace-nowrap">{r.date}</td>
+                      <td className="px-2 py-2 text-center font-semibold">{getMonthFromDate(r.date)}</td>
+                      <td className="px-2.5 py-2">{r.department}</td>
+                      <td className="px-2.5 py-2">{r.location}</td>
+                      <td className="px-2.5 py-2 font-medium whitespace-nowrap">{r.eventType}</td>
+                      <td className="px-2 py-2 text-center">{r.severity}</td>
+                      <td className="px-2 py-2 text-right font-mono-num">{r.lostDays}</td>
+                      <td className="px-2 py-2 text-center font-semibold">{isRecordable(r.eventType) ? 'Yes' : 'No'}</td>
+                      <td className="px-2 py-2 text-center font-semibold">{isLti(r.eventType) ? 'Yes' : 'No'}</td>
+                      <td className="px-2 py-2 text-center font-semibold">{isDart(r.eventType) ? 'Yes' : 'No'}</td>
+                      <td className="px-2.5 py-2">{r.rootCauseCategory}</td>
+                      <td className="px-2.5 py-2 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
+                      <td className="px-3 py-2 text-center whitespace-nowrap">
                         {isAdmin ? (
-                          <>
-                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                          <div className="inline-flex items-center gap-1">
+                            <button type="button" onClick={() => startEditRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#1F2A44] border border-slate-200 hover:bg-slate-100">
                               Edit
                             </button>
-                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                            <button type="button" onClick={() => deleteRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#DC2626] border border-red-200 hover:bg-red-50">
                               Del
                             </button>
-                          </>
+                          </div>
                         ) : (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                          <span className="text-[11px] font-medium text-[#16A34A]">Approved</span>
                         )}
                       </td>
                     </tr>
@@ -1477,58 +1494,58 @@ export function DataRegistersView({
 
             {tab === 'capa' && (
               <table className="w-full text-xs border-collapse">
-                <thead className="sticky top-0 bg-[var(--brand-primary)] text-white">
+                <thead className="sticky top-0 bg-slate-50 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-2.5 py-2 text-left">CAPA ID</th>
-                    <th className="px-2 py-2 text-left">Source</th>
-                    <th className="px-2 py-2 text-left">Dept</th>
-                    <th className="px-2 py-2 text-center">Type</th>
-                    <th className="px-2.5 py-2 text-left">Description</th>
-                    <th className="px-2 py-2 text-center">Priority</th>
-                    <th className="px-2 py-2 text-left">Owner</th>
-                    <th className="px-2 py-2 text-left">Responsibility</th>
-                    <th className="px-2 py-2 text-center">Raised</th>
-                    <th className="px-2 py-2 text-center">Target</th>
-                    <th className="px-2 py-2 text-center">Closed</th>
-                    <th className="px-2 py-2 text-center">Status (F)</th>
-                    <th className="px-2 py-2 text-right">Open Days (F)</th>
-                    <th className="px-2 py-2 text-right">Overdue (F)</th>
-                    <th className="px-2.5 py-2 text-center">Actions</th>
+                    <th className="px-3 py-2.5 text-left">CAPA ID</th>
+                    <th className="px-2 py-2.5 text-left">Source</th>
+                    <th className="px-2 py-2.5 text-left">Dept</th>
+                    <th className="px-2 py-2.5 text-center">Type</th>
+                    <th className="px-2.5 py-2.5 text-left">Description</th>
+                    <th className="px-2 py-2.5 text-center">Priority</th>
+                    <th className="px-2 py-2.5 text-left">Owner</th>
+                    <th className="px-2 py-2.5 text-left">Responsibility</th>
+                    <th className="px-2 py-2.5 text-center">Raised</th>
+                    <th className="px-2 py-2.5 text-center">Target</th>
+                    <th className="px-2 py-2.5 text-center">Closed</th>
+                    <th className="px-2 py-2.5 text-center">Status</th>
+                    <th className="px-2 py-2.5 text-right">Open Days</th>
+                    <th className="px-2 py-2.5 text-right">Overdue</th>
+                    <th className="px-3 py-2.5 text-center">{isAdmin ? 'Actions' : 'Record'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredCapas.map(({ r, idx }) => {
                     const isOverdueRow = r.status === 'Overdue';
                     return (
-                      <tr key={`${r.id}-${idx}`} className={`border-b border-slate-200 dark:border-slate-800 ${isOverdueRow ? 'bg-[#FDECEA] dark:bg-red-950/25' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}>
-                        <td className="px-2.5 py-1.5 font-mono-num font-medium whitespace-nowrap">{r.id}</td>
-                        <td className="px-2 py-1.5 whitespace-nowrap">{r.source}</td>
-                        <td className="px-2 py-1.5">{r.department}</td>
-                        <td className="px-2 py-1.5 text-center">{r.actionType}</td>
-                        <td className="px-2.5 py-1.5 min-w-[180px]">{r.description}</td>
-                        <td className="px-2 py-1.5 text-center">{r.priority}</td>
-                        <td className="px-2 py-1.5 whitespace-nowrap">{r.owner}</td>
-                        <td className="px-2 py-1.5 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
-                        <td className="px-2 py-1.5 text-center font-mono-num whitespace-nowrap">{r.dateRaised}</td>
-                        <td className="px-2 py-1.5 text-center font-mono-num whitespace-nowrap">{r.targetDate}</td>
-                        <td className="px-2 py-1.5 text-center font-mono-num whitespace-nowrap">{r.actualClosureDate || '-'}</td>
-                        <td className="px-2 py-1.5 text-center font-semibold whitespace-nowrap">{r.status}</td>
-                        <td className="px-2 py-1.5 text-right font-mono-num">{r.daysOpen}</td>
-                        <td className={`px-2 py-1.5 text-right font-mono-num font-bold ${r.daysOverdue > 0 ? 'text-[#C62828] dark:text-red-400' : ''}`}>
+                      <tr key={`${r.id}-${idx}`} className={`border-b border-slate-100 ${isOverdueRow ? 'bg-red-50/50' : 'hover:bg-slate-50/70'}`}>
+                        <td className="px-3 py-2 font-mono-num font-medium text-[#1F2A44] whitespace-nowrap">{r.id}</td>
+                        <td className="px-2 py-2 whitespace-nowrap">{r.source}</td>
+                        <td className="px-2 py-2">{r.department}</td>
+                        <td className="px-2 py-2 text-center">{r.actionType}</td>
+                        <td className="px-2.5 py-2 min-w-[180px]">{r.description}</td>
+                        <td className="px-2 py-2 text-center">{r.priority}</td>
+                        <td className="px-2 py-2 whitespace-nowrap">{r.owner}</td>
+                        <td className="px-2 py-2 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
+                        <td className="px-2 py-2 text-center font-mono-num whitespace-nowrap">{r.dateRaised}</td>
+                        <td className="px-2 py-2 text-center font-mono-num whitespace-nowrap">{r.targetDate}</td>
+                        <td className="px-2 py-2 text-center font-mono-num whitespace-nowrap">{r.actualClosureDate || '-'}</td>
+                        <td className="px-2 py-2 text-center font-semibold whitespace-nowrap">{r.status}</td>
+                        <td className="px-2 py-2 text-right font-mono-num">{r.daysOpen}</td>
+                        <td className={`px-2 py-2 text-right font-mono-num font-bold ${r.daysOverdue > 0 ? 'text-[#DC2626]' : ''}`}>
                           {r.daysOverdue}
                         </td>
-                        <td className="px-2 py-1.5 text-center whitespace-nowrap">
+                        <td className="px-3 py-2 text-center whitespace-nowrap">
                           {isAdmin ? (
-                            <>
-                              <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 bg-white hover:bg-slate-100 mr-1">
+                            <div className="inline-flex items-center gap-1">
+                              <button type="button" onClick={() => startEditRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#1F2A44] border border-slate-200 bg-white hover:bg-slate-100">
                                 Edit
                               </button>
-                              <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 bg-white hover:bg-[#FDECEA]">
+                              <button type="button" onClick={() => deleteRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#DC2626] border border-red-200 bg-white hover:bg-red-50">
                                 Del
                               </button>
-                            </>
+                            </div>
                           ) : (
-                            <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                            <span className="text-[11px] font-medium text-[#16A34A]">Approved</span>
                           )}
                         </td>
                       </tr>
@@ -1540,40 +1557,40 @@ export function DataRegistersView({
 
             {tab === 'hours' && (
               <table className="w-full text-xs border-collapse">
-                <thead className="sticky top-0 bg-[var(--brand-primary)] text-white">
+                <thead className="sticky top-0 bg-slate-50 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-3 py-2 text-center">Month</th>
-                    <th className="px-3 py-2 text-left">Department</th>
-                    <th className="px-3 py-2 text-right">Average Headcount</th>
-                    <th className="px-3 py-2 text-right">Total Man-Hours Worked</th>
-                    <th className="px-3 py-2 text-right">Overtime Hours</th>
-                    <th className="px-3 py-2 text-right">Contractor Man-Hours</th>
-                    <th className="px-3 py-2 text-left">Assigned Responsibility</th>
-                    <th className="px-3 py-2 text-center">Actions</th>
+                    <th className="px-3 py-2.5 text-center">Month</th>
+                    <th className="px-3 py-2.5 text-left">Department</th>
+                    <th className="px-3 py-2.5 text-right">Average Headcount</th>
+                    <th className="px-3 py-2.5 text-right">Total Man-Hours Worked</th>
+                    <th className="px-3 py-2.5 text-right">Overtime Hours</th>
+                    <th className="px-3 py-2.5 text-right">Contractor Man-Hours</th>
+                    <th className="px-3 py-2.5 text-left">Assigned Responsibility</th>
+                    <th className="px-3 py-2.5 text-center">{isAdmin ? 'Actions' : 'Record'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredHours.map(({ r, idx }) => (
-                    <tr key={`${r.month}-${r.department}-${idx}`} className="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center">{r.month}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.department}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.averageHeadcount.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num font-medium">{r.totalManHours.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.overtimeHours.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.contractorManHours.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
-                      <td className="px-2 py-1.5 text-center whitespace-nowrap">
+                    <tr key={`${r.month}-${r.department}-${idx}`} className="border-b border-slate-100 hover:bg-slate-50/70">
+                      <td className="px-3 py-2 text-center font-medium">{r.month}</td>
+                      <td className="px-3 py-2">{r.department}</td>
+                      <td className="px-3 py-2 text-right font-mono-num">{r.averageHeadcount.toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right font-mono-num font-semibold text-[#1F2A44]">{r.totalManHours.toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right font-mono-num">{r.overtimeHours.toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right font-mono-num">{r.contractorManHours.toLocaleString()}</td>
+                      <td className="px-3 py-2">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
+                      <td className="px-3 py-2 text-center whitespace-nowrap">
                         {isAdmin ? (
-                          <>
-                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                          <div className="inline-flex items-center gap-1">
+                            <button type="button" onClick={() => startEditRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#1F2A44] border border-slate-200 hover:bg-slate-100">
                               Edit
                             </button>
-                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                            <button type="button" onClick={() => deleteRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#DC2626] border border-red-200 hover:bg-red-50">
                               Del
                             </button>
-                          </>
+                          </div>
                         ) : (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                          <span className="text-[11px] font-medium text-[#16A34A]">Approved</span>
                         )}
                       </td>
                     </tr>
@@ -1584,50 +1601,50 @@ export function DataRegistersView({
 
             {tab === 'inspections' && (
               <table className="w-full text-xs border-collapse">
-                <thead className="sticky top-0 bg-[var(--brand-primary)] text-white">
+                <thead className="sticky top-0 bg-slate-50 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-2.5 py-2 text-center">Date</th>
-                    <th className="px-2 py-2 text-center">Month (F)</th>
-                    <th className="px-2.5 py-2 text-left">Department</th>
-                    <th className="px-2.5 py-2 text-left">Type</th>
-                    <th className="px-2 py-2 text-center">Planned</th>
-                    <th className="px-2 py-2 text-center">Completed</th>
-                    <th className="px-2 py-2 text-right">Raised</th>
-                    <th className="px-2 py-2 text-right">Closed</th>
-                    <th className="px-2 py-2 text-right">PPE Ok</th>
-                    <th className="px-2 py-2 text-right">Total Obs</th>
-                    <th className="px-2 py-2 text-center">Risk</th>
-                    <th className="px-2.5 py-2 text-left">Responsibility</th>
-                    <th className="px-2.5 py-2 text-center">Actions</th>
+                    <th className="px-3 py-2.5 text-center">Date</th>
+                    <th className="px-2 py-2.5 text-center">Month</th>
+                    <th className="px-2.5 py-2.5 text-left">Department</th>
+                    <th className="px-2.5 py-2.5 text-left">Type</th>
+                    <th className="px-2 py-2.5 text-center">Planned</th>
+                    <th className="px-2 py-2.5 text-center">Done</th>
+                    <th className="px-2 py-2.5 text-right">Raised</th>
+                    <th className="px-2 py-2.5 text-right">Closed</th>
+                    <th className="px-2 py-2.5 text-right">PPE Ok</th>
+                    <th className="px-2 py-2.5 text-right">Total Obs</th>
+                    <th className="px-2 py-2.5 text-center">Risk</th>
+                    <th className="px-2.5 py-2.5 text-left">Responsibility</th>
+                    <th className="px-3 py-2.5 text-center">{isAdmin ? 'Actions' : 'Record'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredInspections.map(({ r, idx }) => (
-                    <tr key={`${r.date}-${r.department}-${idx}`} className="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center font-mono-num whitespace-nowrap">{r.date}</td>
-                      <td className="px-2 py-1.5 text-center font-semibold">{getMonthFromDate(r.date)}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.department}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 whitespace-nowrap">{r.type}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center">{r.planned}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center">{r.completed}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.findingsRaised}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.findingsClosed}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.ppeCompliantObservations}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.totalObservations}</td>
-                      <td className="px-2 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center">{r.riskLevel}</td>
-                      <td className="px-2.5 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
-                      <td className="px-2 py-1.5 text-center whitespace-nowrap">
+                    <tr key={`${r.date}-${r.department}-${idx}`} className="border-b border-slate-100 hover:bg-slate-50/70">
+                      <td className="px-3 py-2 text-center font-mono-num whitespace-nowrap">{r.date}</td>
+                      <td className="px-2 py-2 text-center font-semibold">{getMonthFromDate(r.date)}</td>
+                      <td className="px-2.5 py-2">{r.department}</td>
+                      <td className="px-2.5 py-2 whitespace-nowrap">{r.type}</td>
+                      <td className="px-2 py-2 text-center">{r.planned}</td>
+                      <td className="px-2 py-2 text-center">{r.completed}</td>
+                      <td className="px-2 py-2 text-right font-mono-num">{r.findingsRaised}</td>
+                      <td className="px-2 py-2 text-right font-mono-num">{r.findingsClosed}</td>
+                      <td className="px-2 py-2 text-right font-mono-num">{r.ppeCompliantObservations}</td>
+                      <td className="px-2 py-2 text-right font-mono-num">{r.totalObservations}</td>
+                      <td className="px-2 py-2 text-center">{r.riskLevel}</td>
+                      <td className="px-2.5 py-2 whitespace-nowrap">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
+                      <td className="px-3 py-2 text-center whitespace-nowrap">
                         {isAdmin ? (
-                          <>
-                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                          <div className="inline-flex items-center gap-1">
+                            <button type="button" onClick={() => startEditRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#1F2A44] border border-slate-200 hover:bg-slate-100">
                               Edit
                             </button>
-                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                            <button type="button" onClick={() => deleteRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#DC2626] border border-red-200 hover:bg-red-50">
                               Del
                             </button>
-                          </>
+                          </div>
                         ) : (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                          <span className="text-[11px] font-medium text-[#16A34A]">Approved</span>
                         )}
                       </td>
                     </tr>
@@ -1638,40 +1655,40 @@ export function DataRegistersView({
 
             {tab === 'training' && (
               <table className="w-full text-xs border-collapse">
-                <thead className="sticky top-0 bg-[var(--brand-primary)] text-white">
+                <thead className="sticky top-0 bg-slate-50 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-3 py-2 text-center">Month</th>
-                    <th className="px-3 py-2 text-left">Department</th>
-                    <th className="px-3 py-2 text-right">Trainings Planned</th>
-                    <th className="px-3 py-2 text-right">Trainings Completed</th>
-                    <th className="px-3 py-2 text-right">Employees Required</th>
-                    <th className="px-3 py-2 text-right">Employees Trained</th>
-                    <th className="px-3 py-2 text-left">Assigned Responsibility</th>
-                    <th className="px-3 py-2 text-center">Actions</th>
+                    <th className="px-3 py-2.5 text-center">Month</th>
+                    <th className="px-3 py-2.5 text-left">Department</th>
+                    <th className="px-3 py-2.5 text-right">Trainings Planned</th>
+                    <th className="px-3 py-2.5 text-right">Trainings Completed</th>
+                    <th className="px-3 py-2.5 text-right">Employees Required</th>
+                    <th className="px-3 py-2.5 text-right">Employees Trained</th>
+                    <th className="px-3 py-2.5 text-left">Assigned Responsibility</th>
+                    <th className="px-3 py-2.5 text-center">{isAdmin ? 'Actions' : 'Record'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredTraining.map(({ r, idx }) => (
-                    <tr key={`${r.month}-${r.department}-${idx}`} className="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-center">{r.month}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.department}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.trainingsPlanned}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.trainingsCompleted}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num">{r.employeesRequired}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60 text-right font-mono-num font-medium">{r.employeesTrained}</td>
-                      <td className="px-3 py-1.5 bg-[var(--surface-muted)] dark:bg-slate-800/60">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
-                      <td className="px-2 py-1.5 text-center whitespace-nowrap">
+                    <tr key={`${r.month}-${r.department}-${idx}`} className="border-b border-slate-100 hover:bg-slate-50/70">
+                      <td className="px-3 py-2 text-center font-medium">{r.month}</td>
+                      <td className="px-3 py-2">{r.department}</td>
+                      <td className="px-3 py-2 text-right font-mono-num">{r.trainingsPlanned}</td>
+                      <td className="px-3 py-2 text-right font-mono-num">{r.trainingsCompleted}</td>
+                      <td className="px-3 py-2 text-right font-mono-num">{r.employeesRequired}</td>
+                      <td className="px-3 py-2 text-right font-mono-num font-semibold text-[#1F2A44]">{r.employeesTrained}</td>
+                      <td className="px-3 py-2">{r.responsibility || defaultResponsibilityForDept(r.department)}</td>
+                      <td className="px-3 py-2 text-center whitespace-nowrap">
                         {isAdmin ? (
-                          <>
-                            <button type="button" onClick={() => startEditRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#1F2A44] border border-slate-300 hover:bg-slate-100 mr-1">
+                          <div className="inline-flex items-center gap-1">
+                            <button type="button" onClick={() => startEditRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#1F2A44] border border-slate-200 hover:bg-slate-100">
                               Edit
                             </button>
-                            <button type="button" onClick={() => deleteRow(idx)} className="px-2 py-0.5 text-[11px] font-semibold text-[#C62828] border border-slate-300 hover:bg-[#FDECEA]">
+                            <button type="button" onClick={() => deleteRow(idx)} className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#DC2626] border border-red-200 hover:bg-red-50">
                               Del
                             </button>
-                          </>
+                          </div>
                         ) : (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#EEF2F7] text-[#1F2A44]">Approved</span>
+                          <span className="text-[11px] font-medium text-[#16A34A]">Approved</span>
                         )}
                       </td>
                     </tr>

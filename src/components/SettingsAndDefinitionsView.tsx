@@ -87,7 +87,6 @@ export function SettingsAndDefinitionsView({
     capaSources: '',
   });
 
-  // Custom KPI Builder form state
   const [editingKpiIdx, setEditingKpiIdx] = useState<number | null>(null);
   const [ckName, setCkName] = useState('');
   const [ckCategory, setCkCategory] = useState<CustomKpiDef['category']>('Custom');
@@ -252,23 +251,25 @@ export function SettingsAndDefinitionsView({
   ];
 
   const inputCls =
-    'w-full border border-slate-300 bg-[#F2F4F7] text-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:bg-white focus:border-[#1F2A44] disabled:opacity-70';
-  const labelCls = 'block font-semibold text-slate-700 mb-1 text-xs';
+    'w-full rounded-lg border border-slate-300 bg-slate-50 text-slate-900 px-3 py-2 text-xs focus:outline-none focus:bg-white focus:border-[#1F2A44] disabled:opacity-70 transition-colors';
+  const labelCls = 'block font-semibold text-slate-700 mb-1.5 text-xs';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {!isAdmin && (
-        <div className="border border-[#1F2A44] bg-[#EEF2F7] px-4 py-2.5 text-xs font-medium text-[#1F2A44]">
+        <div className="rounded-xl border border-slate-200 bg-[#EEF2F7] px-4 py-3 text-xs font-medium text-[#1F2A44]">
           Read-only view: Only the Admin account can modify master company settings, targets, dropdown lists, or KPI formulas.
         </div>
       )}
 
-      {/* Uncluttered Sub-Tab Header */}
-      <div className="border border-slate-300 bg-white">
-        <div className="bg-[#1F2A44] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      {/* Clean Light Header & Sub-Tabs */}
+      <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-base font-bold">Settings, KPI Targets &amp; Formula Engine</h1>
-            <p className="text-xs text-slate-200">
+            <h1 className="text-lg sm:text-xl font-bold text-[#1F2A44]">
+              Settings, KPI Targets &amp; Formula Engine
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
               Executive Navy workspace configuration, KPI targets, Excel dropdown lists, custom formulas, and account access.
             </p>
           </div>
@@ -276,7 +277,7 @@ export function SettingsAndDefinitionsView({
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-white/40 text-white hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold border border-slate-200 text-[#1F2A44] hover:bg-slate-50 min-h-[38px]"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out ({currentUser.userId})</span>
@@ -284,17 +285,17 @@ export function SettingsAndDefinitionsView({
           )}
         </div>
 
-        {/* Clean wrapped sub-tabs — zero horizontal scrollbar */}
-        <div className="p-3 bg-[#F2F4F7] border-t border-slate-300 grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
+        {/* Clean wrapped sub-tabs */}
+        <div className="px-5 py-2.5 bg-slate-50/70 grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
           {subTabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === t.id
                   ? 'bg-[#1F2A44] text-white'
-                  : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
               }`}
             >
               {t.label}
@@ -314,12 +315,14 @@ export function SettingsAndDefinitionsView({
           {/* TAB 1: General & Theme */}
           {subTab === 'general' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-                <div className="bg-[var(--brand-primary)] text-white px-4 py-2.5 text-xs font-semibold">
-                  COMPANY, BRANDING &amp; EXCEL EDITABILITY SETTINGS
+              <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+                  <h2 className="text-sm font-bold text-[#1F2A44]">
+                    Company, Branding &amp; Excel Editability
+                  </h2>
                 </div>
-                <fieldset disabled={!isAdmin} className="p-4 space-y-3 border-0 m-0">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <fieldset disabled={!isAdmin} className="p-5 space-y-4 border-0 m-0">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="sm:col-span-2">
                       <label className={labelCls}>Dashboard Main Title</label>
                       <input
@@ -441,14 +444,14 @@ export function SettingsAndDefinitionsView({
                         className={inputCls}
                       />
                     </div>
-                    <div className="sm:col-span-2 pt-2 border-t border-[var(--border-color)]">
+                    <div className="sm:col-span-2 pt-3 border-t border-slate-100">
                       <label className={labelCls}>Excel (.xlsx) Export Editability Mode</label>
                       <select
                         value={settings.excelProtectionEnabled ? 'locked' : 'unlocked'}
                         onChange={(e) =>
                           updateSettings({ excelProtectionEnabled: e.target.value === 'locked' })
                         }
-                        className="w-full border border-[var(--brand-primary)] bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-2.5 py-2 text-xs font-semibold"
+                        className="w-full rounded-lg border border-slate-300 bg-white text-[#1F2A44] px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#1F2A44]"
                       >
                         <option value="unlocked">
                           Unlocked (Recommended) — Edit Charts, Dashboard Cards &amp; All Records in Excel
@@ -463,23 +466,25 @@ export function SettingsAndDefinitionsView({
               </div>
 
               {/* Locked Executive Navy & Account Summary */}
-              <div className="border border-slate-300 bg-white flex flex-col justify-between">
+              <div className="border border-slate-200 bg-white rounded-xl overflow-hidden flex flex-col justify-between">
                 <div>
-                  <div className="bg-[#1F2A44] text-white px-4 py-2.5 text-xs font-semibold">
-                    ACCOUNT SESSION &amp; CORPORATE DESIGN STANDARD
+                  <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+                    <h2 className="text-sm font-bold text-[#1F2A44]">
+                      Account Session &amp; Design Standard
+                    </h2>
                   </div>
-                  <div className="p-4 space-y-3 text-xs">
-                    <div className="border-2 border-[#1F2A44] bg-[#EEF2F7] p-3.5 flex items-center justify-between gap-2">
+                  <div className="p-5 space-y-4 text-xs">
+                    <div className="rounded-xl border border-slate-200 bg-[#EEF2F7]/70 p-4 flex items-center justify-between gap-3">
                       <div>
-                        <div className="font-bold text-[#1F2A44]">Executive Navy (Locked Default)</div>
-                        <div className="text-[11px] text-slate-600 mt-0.5">
-                          Standard corporate Navy (#1F2A44) across web dashboards and exported Excel workbooks.
+                        <div className="font-bold text-[#1F2A44]">Executive Navy (Corporate Default)</div>
+                        <div className="text-[11px] text-slate-600 mt-1">
+                          Locked Executive Navy (#1F2A44) palette across web dashboards and exported Excel workbooks.
                         </div>
                       </div>
-                      <span className="w-6 h-6 shrink-0 bg-[#1F2A44] border border-black/15" />
+                      <span className="w-7 h-7 rounded-lg shrink-0 bg-[#1F2A44]" />
                     </div>
 
-                    <div className="border border-slate-300 bg-white p-3.5 space-y-1.5">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
                       <div className="font-bold text-[#1F2A44]">Signed-In Account Details</div>
                       <div className="text-slate-700">
                         Name: <strong>{currentUser.name}</strong>
@@ -488,7 +493,7 @@ export function SettingsAndDefinitionsView({
                         User ID: <strong>{currentUser.userId}</strong> · Role:{' '}
                         <strong className="uppercase">{currentUser.role}</strong>
                       </div>
-                      <div className="text-[11px] text-slate-500 pt-1">
+                      <div className="text-[11px] text-slate-500 pt-1 leading-relaxed">
                         {isAdmin
                           ? 'Admin privileges: Approve & merge user submissions, manage user accounts, edit master registers, and download merged .xlsx workbooks.'
                           : 'Team Member privileges: Stage register entries & hazard pictures in sessionStorage, submit for Admin approval, and track read receipts.'}
@@ -497,9 +502,9 @@ export function SettingsAndDefinitionsView({
                   </div>
                 </div>
 
-                <div className="p-4 border-t border-slate-300 bg-[#F2F4F7] text-xs text-slate-600">
+                <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/60 text-xs text-slate-500">
                   Draft Staging Key:{' '}
-                  <span className="font-mono-num">itswf_user_draft_{currentUser.userId}</span>
+                  <span className="font-mono-num text-slate-700">itswf_user_draft_{currentUser.userId}</span>
                 </div>
               </div>
             </div>
@@ -507,14 +512,14 @@ export function SettingsAndDefinitionsView({
 
           {/* TAB 2: Targets & Audit */}
           {subTab === 'targets' && (
-            <div className="border border-slate-300 bg-white">
-              <div className="bg-[#1F2A44] text-white px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
-                <span>KPI TARGETS &amp; WORKBOOK VERIFICATION</span>
+            <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#1F2A44]">KPI Targets &amp; Workbook Verification</h2>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowAllTargets(!showAllTargets)}
-                    className="border border-white/40 text-white px-2.5 py-1 text-[11px] font-semibold hover:bg-white/10"
+                    className="rounded-lg border border-slate-200 bg-white text-[#1F2A44] px-3 py-1.5 text-xs font-semibold hover:bg-slate-50"
                   >
                     {showAllTargets ? 'Show Core 4' : 'Show All 19'}
                   </button>
@@ -523,7 +528,7 @@ export function SettingsAndDefinitionsView({
                       type="button"
                       onClick={onRunVerify}
                       disabled={verifying}
-                      className="bg-white text-[#1F2A44] px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-100 disabled:opacity-50"
+                      className="rounded-lg bg-[#1F2A44] text-white px-3.5 py-1.5 text-xs font-semibold hover:bg-[#2A385B] disabled:opacity-50"
                     >
                       {verifying ? 'Verifying...' : 'Run Formula & OOXML Audit'}
                     </button>
@@ -531,7 +536,7 @@ export function SettingsAndDefinitionsView({
                 </div>
               </div>
 
-              <fieldset disabled={!isAdmin} className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 text-xs border-b border-[var(--border-color)] m-0">
+              <fieldset disabled={!isAdmin} className="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3.5 text-xs border-0 m-0">
                 <div>
                   <label className={labelCls}>TRIR Target</label>
                   <input type="number" step="0.05" value={settings.targets.trir} onChange={(e) => updateTarget('trir', Number(e.target.value))} className={`${inputCls} font-mono-num`} />
@@ -616,14 +621,14 @@ export function SettingsAndDefinitionsView({
               </fieldset>
 
               {verification && (
-                <div className="p-4 text-xs space-y-2 bg-[#F2F4F7]">
+                <div className="p-5 border-t border-slate-200 text-xs space-y-2 bg-slate-50/70">
                   <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[#1F2A44]">
                     <span>Workbook Audit Result: {verification.passed ? 'PASSED' : 'CHECK ERRORS'}</span>
                     <span className="font-mono-num">
-                      12 Sheets · {verification.tablesCount} Tables · {verification.chartsCount} Native Charts · {verification.sparklinesCount} Sparklines
+                      12 Sheets · {verification.tablesCount} Tables · {verification.chartsCount} Charts · {verification.sparklinesCount} Sparklines
                     </span>
                   </div>
-                  <ul className="space-y-1 text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-1 text-slate-600">
                     {verification.summaryLines.map((line) => (
                       <li key={line}>{line}</li>
                     ))}
@@ -635,57 +640,64 @@ export function SettingsAndDefinitionsView({
 
           {/* TAB 3: Dropdown Lists */}
           {subTab === 'lists' && (
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-              <div className="bg-[var(--brand-primary)] text-white px-4 py-2.5 text-xs font-semibold">
-                CUSTOM DROPDOWN LISTS MANAGER (APPLIES TO DATA REGISTERS, CHARTS &amp; EXCEL VALIDATIONS)
+            <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+                <h2 className="text-sm font-bold text-[#1F2A44]">
+                  Custom Dropdown Lists Manager
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">Applies to data registers, charts, and Excel validations.</p>
               </div>
-              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                 {LIST_META.map(({ key, title, placeholder }) => {
                   const items = settings.customLists?.[key] || [];
                   return (
-                    <div key={key} className="border border-[var(--border-color)] bg-[var(--surface-muted)] dark:bg-slate-800 p-3 flex flex-col justify-between gap-3">
+                    <div key={key} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 flex flex-col justify-between gap-3">
                       <div>
-                        <div className="font-bold text-[var(--brand-primary)] dark:text-white mb-2">
+                        <div className="font-bold text-[#1F2A44] mb-2.5">
                           {title} ({items.length})
                         </div>
-                        <div className="space-y-1 max-h-48 overflow-y-auto clean-scroll">
+                        <div className="space-y-1.5 max-h-52 overflow-y-auto clean-scroll">
                           {items.map((item, idx) => (
-                            <div key={item} className="flex items-center justify-between bg-white dark:bg-slate-900 border border-[var(--border-color)] px-2 py-1">
-                              <span className="truncate pr-2">{item}</span>
-                              <button
-                                type="button"
-                                onClick={() => removeListItem(key, idx)}
-                                disabled={items.length <= 1}
-                                className="text-[11px] font-semibold text-[#C62828] dark:text-red-400 hover:underline disabled:opacity-30 shrink-0"
-                              >
-                                Remove
-                              </button>
+                            <div key={item} className="flex items-center justify-between rounded-lg bg-white border border-slate-200 px-2.5 py-1.5">
+                              <span className="truncate pr-2 text-slate-800">{item}</span>
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeListItem(key, idx)}
+                                  disabled={items.length <= 1}
+                                  className="text-[11px] font-semibold text-[#DC2626] hover:underline disabled:opacity-30 shrink-0"
+                                >
+                                  Remove
+                                </button>
+                              )}
                             </div>
                           ))}
                         </div>
                       </div>
-                      <div className="flex gap-1">
-                        <input
-                          type="text"
-                          value={newListValue[key]}
-                          onChange={(e) => setNewListValue((p) => ({ ...p, [key]: e.target.value }))}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              addListItem(key);
-                            }
-                          }}
-                          placeholder={placeholder}
-                          className="flex-1 min-w-0 border border-[var(--border-color)] bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-2 py-1 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => addListItem(key)}
-                          className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-2.5 py-1 text-xs font-semibold shrink-0"
-                        >
-                          + Add
-                        </button>
-                      </div>
+                      {isAdmin && (
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={newListValue[key]}
+                            onChange={(e) => setNewListValue((p) => ({ ...p, [key]: e.target.value }))}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                addListItem(key);
+                              }
+                            }}
+                            placeholder={placeholder}
+                            className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white text-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#1F2A44]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => addListItem(key)}
+                            className="rounded-lg bg-[#1F2A44] hover:bg-[#2A385B] text-white px-3 py-1.5 text-xs font-semibold shrink-0"
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -695,16 +707,20 @@ export function SettingsAndDefinitionsView({
 
           {/* TAB 4: Formulas & Custom KPIs */}
           {subTab === 'formulas' && (
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-              <div className="bg-[var(--brand-primary)] text-white px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
-                <span>FORMULA CUSTOMIZER &amp; CUSTOM KPI BUILDER (SYNCED TO EXCEL FORMULAS)</span>
-                <span className="text-[11px] font-normal text-slate-200">
-                  Click any variable token to insert into the focused formula field
-                </span>
+            <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-[#1F2A44]">
+                    Formula Customizer &amp; Custom KPI Builder
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Click any variable token to insert into the focused formula expression. Syncs directly to Excel formulas.
+                  </p>
+                </div>
               </div>
 
-              <div className="px-4 py-3 bg-[var(--surface-muted)] dark:bg-slate-800 border-b border-[var(--border-color)]">
-                <div className="text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400 mb-2">
+              <div className="px-5 py-3.5 bg-slate-50/40 border-b border-slate-200">
+                <div className="text-[11px] font-semibold text-[#1F2A44] mb-2">
                   Available Variables (Active target:{' '}
                   <span className="underline">
                     {activeFormulaTarget === 'new_custom' ? 'New / Edited Custom KPI' : activeFormulaTarget}
@@ -716,9 +732,10 @@ export function SettingsAndDefinitionsView({
                     <button
                       key={v.token}
                       type="button"
+                      disabled={!isAdmin}
                       onClick={() => insertToken(v.token)}
                       title={v.label}
-                      className="px-2 py-1 text-[11px] font-mono-num bg-white dark:bg-slate-900 border border-[var(--border-color)] text-[var(--brand-primary)] dark:text-slate-200 hover:border-[var(--brand-primary)]"
+                      className="rounded-md px-2.5 py-1 text-[11px] font-mono-num bg-white border border-slate-200 text-[#1F2A44] hover:border-[#1F2A44] disabled:opacity-60"
                     >
                       {v.token}
                     </button>
@@ -726,12 +743,12 @@ export function SettingsAndDefinitionsView({
                 </div>
               </div>
 
-              <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+              <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
                 <div className="space-y-3">
-                  <div className="font-bold text-[var(--brand-primary)] dark:text-white text-sm">
+                  <h3 className="font-bold text-[#1F2A44] text-sm">
                     1. Customize Core Rate KPIs (KPI-05 to KPI-08)
-                  </div>
-                  <div className="space-y-2.5">
+                  </h3>
+                  <div className="space-y-3">
                     {OVERRIDABLE_CORE_KPIS.map((k) => {
                       const ov = settings.kpiFormulaOverrides?.[k.id];
                       const curName = ov?.name ?? k.defaultName;
@@ -739,18 +756,18 @@ export function SettingsAndDefinitionsView({
                       const curExpr = ov?.formulaExpr ?? k.defaultExpr;
                       const curMonthVal = evaluateCustomFormula(curExpr, snapshot.current, basis, ltifrBasis);
                       return (
-                        <div key={k.id} className="border border-[var(--border-color)] bg-[var(--surface-muted)] dark:bg-slate-800 p-3 space-y-2">
+                        <div key={k.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-bold text-[var(--brand-primary)] dark:text-blue-400">{k.id}</span>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono-num text-slate-600 dark:text-slate-300">
-                                Month Preview: <strong>{curMonthVal.toFixed(2)}</strong>
+                            <span className="font-bold text-[#1F2A44]">{k.id}</span>
+                            <div className="flex items-center gap-3">
+                              <span className="font-mono-num text-slate-600">
+                                Preview: <strong className="text-[#1F2A44]">{curMonthVal.toFixed(2)}</strong>
                               </span>
-                              {ov && (
+                              {ov && isAdmin && (
                                 <button
                                   type="button"
                                   onClick={() => updateCoreOverride(k.id, null)}
-                                  className="text-[11px] font-semibold text-[#C62828] dark:text-red-400 hover:underline"
+                                  className="text-[11px] font-semibold text-[#DC2626] hover:underline"
                                 >
                                   Reset Default
                                 </button>
@@ -760,28 +777,31 @@ export function SettingsAndDefinitionsView({
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input
                               type="text"
+                              disabled={!isAdmin}
                               value={curName}
                               onChange={(e) => updateCoreOverride(k.id, { name: e.target.value })}
                               placeholder="Label"
-                              className="sm:col-span-2 border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1 text-xs"
+                              className="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                             />
                             <input
                               type="text"
+                              disabled={!isAdmin}
                               value={curUnit}
                               onChange={(e) => updateCoreOverride(k.id, { unit: e.target.value })}
                               placeholder="Unit"
-                              className="border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1 text-xs"
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                             />
                           </div>
                           <div>
                             <input
                               type="text"
+                              disabled={!isAdmin}
                               value={curExpr}
                               onFocus={() => setActiveFormulaTarget(k.id)}
                               onChange={(e) => updateCoreOverride(k.id, { formulaExpr: e.target.value })}
-                              className="w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1 text-xs font-mono-num"
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-num"
                             />
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono-num mt-1 truncate">
+                            <div className="text-[10px] text-slate-500 font-mono-num mt-1 truncate">
                               Excel: ={translateCustomFormulaToExcel(curExpr, 'L', ltifrBasis, DEFAULT_EXCEL_HELPER_ROWS)}
                             </div>
                           </div>
@@ -792,29 +812,30 @@ export function SettingsAndDefinitionsView({
                 </div>
 
                 <div className="space-y-4">
-                  <div className="font-bold text-[var(--brand-primary)] dark:text-white text-sm">
+                  <h3 className="font-bold text-[#1F2A44] text-sm">
                     2. Add / Edit Custom Formula KPIs ({customKpis.length} Active)
-                  </div>
+                  </h3>
 
-                  <form onSubmit={handleSaveCustomKpi} className="border border-[var(--brand-primary)] bg-[var(--surface-muted)] dark:bg-slate-800 p-3 space-y-3">
-                    <div className="font-semibold text-[var(--brand-primary)] dark:text-blue-400">
+                  <form onSubmit={handleSaveCustomKpi} className="rounded-xl border border-slate-300 bg-slate-50/70 p-4 space-y-3">
+                    <div className="font-semibold text-[#1F2A44]">
                       {editingKpiIdx !== null ? `Editing ${customKpis[editingKpiIdx]?.id}` : 'Create New Custom KPI'}
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="sm:col-span-2">
                         <label className={labelCls}>KPI Name</label>
                         <input
                           type="text"
+                          disabled={!isAdmin}
                           value={ckName}
                           onChange={(e) => setCkName(e.target.value)}
                           placeholder="e.g. CAPA Risk Closure Index"
-                          className="w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
                           required
                         />
                       </div>
                       <div>
                         <label className={labelCls}>Category</label>
-                        <select value={ckCategory} onChange={(e) => setCkCategory(e.target.value as CustomKpiDef['category'])} className="w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1.5 text-xs">
+                        <select disabled={!isAdmin} value={ckCategory} onChange={(e) => setCkCategory(e.target.value as CustomKpiDef['category'])} className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
                           <option value="Custom">Custom</option>
                           <option value="Lagging">Lagging</option>
                           <option value="Leading">Leading</option>
@@ -823,7 +844,7 @@ export function SettingsAndDefinitionsView({
                       </div>
                       <div>
                         <label className={labelCls}>Direction</label>
-                        <select value={ckDirection} onChange={(e) => setCkDirection(e.target.value as CustomKpiDef['direction'])} className="w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1.5 text-xs">
+                        <select disabled={!isAdmin} value={ckDirection} onChange={(e) => setCkDirection(e.target.value as CustomKpiDef['direction'])} className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
                           <option value="Lower is better">Lower is better</option>
                           <option value="Higher is better">Higher is better</option>
                           <option value="Informational">Informational</option>
@@ -831,26 +852,27 @@ export function SettingsAndDefinitionsView({
                       </div>
                       <div>
                         <label className={labelCls}>Format &amp; Unit</label>
-                        <div className="flex gap-1">
-                          <select value={ckNumFmt} onChange={(e) => setCkNumFmt(e.target.value as CustomKpiDef['numFmt'])} className="w-1/2 border border-[var(--border-color)] bg-white dark:bg-slate-900 px-1.5 py-1.5 text-xs font-mono-num">
+                        <div className="flex gap-1.5">
+                          <select disabled={!isAdmin} value={ckNumFmt} onChange={(e) => setCkNumFmt(e.target.value as CustomKpiDef['numFmt'])} className="w-1/2 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-mono-num">
                             <option value="0.0%">0.0% (Pct)</option>
                             <option value="0.00">0.00</option>
                             <option value="0.0">0.0</option>
                             <option value="0">0 (Integer)</option>
                             <option value="#,##0">#,##0</option>
                           </select>
-                          <input type="text" value={ckUnit} onChange={(e) => setCkUnit(e.target.value)} placeholder="Unit" className="w-1/2 border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1.5 text-xs" />
+                          <input disabled={!isAdmin} type="text" value={ckUnit} onChange={(e) => setCkUnit(e.target.value)} placeholder="Unit" className="w-1/2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs" />
                         </div>
                       </div>
                       <div>
                         <label className={labelCls}>Target (Optional)</label>
                         <input
+                          disabled={!isAdmin}
                           type="number"
                           step="0.01"
                           value={ckTarget}
                           onChange={(e) => setCkTarget(e.target.value)}
                           placeholder="e.g. 0.10 or blank"
-                          className="w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-mono-num"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono-num"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -858,74 +880,79 @@ export function SettingsAndDefinitionsView({
                           Formula Expression (+, -, *, /, parentheses &amp; tokens)
                         </label>
                         <input
+                          disabled={!isAdmin}
                           type="text"
                           value={ckFormulaExpr}
                           onFocus={() => setActiveFormulaTarget('new_custom')}
                           onChange={(e) => setCkFormulaExpr(e.target.value)}
                           placeholder="e.g. (OvertimeHours + ContractorHours) / ManHours"
-                          className="w-full border border-[var(--border-color)] bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-mono-num"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono-num"
                           required
                         />
                       </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border border-[var(--border-color)] p-2 text-[11px] space-y-1 font-mono-num">
+                    <div className="rounded-lg bg-white border border-slate-200 p-2.5 text-[11px] space-y-1 font-mono-num">
                       <div className="flex flex-wrap justify-between gap-2">
-                        <span>Month Preview: <strong>{formatCustomKpiValue(previewMonthVal, ckNumFmt)}</strong></span>
-                        <span>YTD Preview: <strong>{formatCustomKpiValue(previewYtdVal, ckNumFmt)}</strong></span>
+                        <span>Month Preview: <strong className="text-[#1F2A44]">{formatCustomKpiValue(previewMonthVal, ckNumFmt)}</strong></span>
+                        <span>YTD Preview: <strong className="text-[#1F2A44]">{formatCustomKpiValue(previewYtdVal, ckNumFmt)}</strong></span>
                       </div>
-                      <div className="text-slate-500 dark:text-slate-400 break-all">Excel: {previewExcelFormula}</div>
+                      <div className="text-slate-500 break-all">Excel: {previewExcelFormula}</div>
                     </div>
 
-                    <div className="flex gap-2">
-                      <button type="submit" className="flex-1 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-3 py-1.5 text-xs font-semibold">
-                        {editingKpiIdx !== null ? 'Update Custom KPI' : '+ Add Custom KPI to Dashboard & Excel'}
-                      </button>
-                      {editingKpiIdx !== null && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingKpiIdx(null);
-                            setCkName('');
-                          }}
-                          className="border border-[var(--border-color)] bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                        >
-                          Cancel
+                    {isAdmin && (
+                      <div className="flex gap-2">
+                        <button type="submit" className="flex-1 rounded-lg bg-[#1F2A44] hover:bg-[#2A385B] text-white px-3 py-2 text-xs font-semibold min-h-[38px]">
+                          {editingKpiIdx !== null ? 'Update Custom KPI' : '+ Add Custom KPI to Dashboard & Excel'}
                         </button>
-                      )}
-                    </div>
+                        {editingKpiIdx !== null && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingKpiIdx(null);
+                              setCkName('');
+                            }}
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </form>
 
                   <div className="space-y-2">
                     {customKpis.map((ck, idx) => {
                       const mVal = evaluateCustomFormula(ck.formulaExpr, snapshot.current, basis, ltifrBasis);
                       return (
-                        <div key={ck.id} className="border border-[var(--border-color)] bg-white dark:bg-slate-900 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div key={ck.id} className="rounded-xl border border-slate-200 bg-white p-3 flex flex-wrap items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                            <div className="font-bold text-[#1F2A44]">
                               {ck.id} · {ck.name}{' '}
-                              <span className="font-mono-num font-normal text-slate-600 dark:text-slate-300">
+                              <span className="font-mono-num font-normal text-slate-600">
                                 ({formatCustomKpiValue(mVal, ck.numFmt)})
                               </span>
                             </div>
-                            <div className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400 truncate">{ck.formulaExpr}</div>
+                            <div className="text-[11px] font-mono-num text-slate-500 truncate">{ck.formulaExpr}</div>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => startEditCustomKpi(idx)}
-                              className="px-2 py-1 text-[11px] font-semibold border border-[var(--border-color)] text-[var(--brand-primary)] dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => deleteCustomKpi(idx)}
-                              className="px-2 py-1 text-[11px] font-semibold border border-[var(--border-color)] text-[#C62828] dark:text-red-400 hover:bg-[#FDECEA] dark:hover:bg-red-950/40"
-                            >
-                              Delete
-                            </button>
-                          </div>
+                          {isAdmin && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => startEditCustomKpi(idx)}
+                                className="rounded-lg px-2.5 py-1 text-[11px] font-semibold border border-slate-200 text-[#1F2A44] hover:bg-slate-50"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteCustomKpi(idx)}
+                                className="rounded-lg px-2.5 py-1 text-[11px] font-semibold border border-red-200 text-[#DC2626] hover:bg-red-50"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -937,31 +964,33 @@ export function SettingsAndDefinitionsView({
 
           {/* TAB 5: KPI Guide */}
           {subTab === 'guide' && (
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-              <div className="bg-[var(--brand-primary)] text-white px-4 py-2.5 text-xs font-semibold">
-                KPI_DEFINITIONS — FORMULA GUIDE, WORKED EXAMPLES &amp; CUSTOM FORMULAS
+            <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+                <h2 className="text-sm font-bold text-[#1F2A44]">
+                  KPI Definitions — Formula Guide &amp; Worked Examples
+                </h2>
               </div>
 
               {/* Mobile Single-Column Definition Cards */}
-              <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+              <div className="md:hidden divide-y divide-slate-100">
                 {KPI_DEFINITIONS.map((d) => {
                   const ov = settings.kpiFormulaOverrides?.[d.kpiId];
                   const dispName = ov?.name || d.name;
                   const dispUnit = ov?.unit || d.unit;
                   const dispPlain = ov?.formulaExpr ? `${ov.formulaExpr} (Custom)` : d.formulaPlain;
                   return (
-                    <div key={d.kpiId} className="p-3.5 space-y-1.5 text-xs">
-                      <div className="font-bold text-[var(--brand-primary)] dark:text-blue-400">
+                    <div key={d.kpiId} className="p-4 space-y-2 text-xs">
+                      <div className="font-bold text-[#1F2A44] text-sm">
                         {dispName}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-slate-500">
                         {d.category} · {dispUnit} · {d.direction} · {d.dataSource}
                       </div>
-                      <div className="text-slate-700 dark:text-slate-300">{d.definition}</div>
-                      <div className="font-mono-num text-[11px] bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
+                      <div className="text-slate-700 leading-relaxed">{d.definition}</div>
+                      <div className="rounded-lg font-mono-num text-[11px] bg-slate-50 border border-slate-200 p-2.5 text-slate-800">
                         {dispPlain}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-slate-500">
                         Example: {d.workedExample}
                       </div>
                     </div>
@@ -973,15 +1002,15 @@ export function SettingsAndDefinitionsView({
               <div className="hidden md:block overflow-x-auto clean-scroll">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[var(--brand-primary)] text-white border-b border-slate-700">
-                      <th className="px-3 py-2 text-left min-w-[160px]">KPI Name</th>
-                      <th className="px-2 py-2 text-center">Category</th>
-                      <th className="px-3 py-2 text-left min-w-[220px]">Definition</th>
-                      <th className="px-3 py-2 text-left min-w-[220px]">Formula (Plain &amp; Excel)</th>
-                      <th className="px-2 py-2 text-center">Unit</th>
-                      <th className="px-2 py-2 text-left">Source</th>
-                      <th className="px-2 py-2 text-center">Direction</th>
-                      <th className="px-3 py-2 text-left min-w-[220px]">Interpretation &amp; Worked Example</th>
+                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                      <th className="px-3 py-2.5 text-left min-w-[160px]">KPI Name</th>
+                      <th className="px-2 py-2.5 text-center">Category</th>
+                      <th className="px-3 py-2.5 text-left min-w-[220px]">Definition</th>
+                      <th className="px-3 py-2.5 text-left min-w-[220px]">Formula (Plain &amp; Excel)</th>
+                      <th className="px-2 py-2.5 text-center">Unit</th>
+                      <th className="px-2 py-2.5 text-left">Source</th>
+                      <th className="px-2 py-2.5 text-center">Direction</th>
+                      <th className="px-3 py-2.5 text-left min-w-[220px]">Interpretation &amp; Worked Example</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -995,39 +1024,39 @@ export function SettingsAndDefinitionsView({
                         : d.excelFormula;
 
                       return (
-                        <tr key={d.kpiId} className={`border-b border-slate-200 dark:border-slate-800 ${idx % 2 === 1 ? 'bg-slate-50/70 dark:bg-slate-800/40' : ''}`}>
-                          <td className="px-3 py-2 font-semibold text-[var(--brand-primary)] dark:text-blue-400">{dispName}</td>
-                          <td className="px-2 py-2 text-center">{d.category}</td>
-                          <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{d.definition}</td>
-                          <td className="px-3 py-2 font-mono-num text-[11px] text-slate-800 dark:text-slate-200">
+                        <tr key={d.kpiId} className={`border-b border-slate-100 ${idx % 2 === 1 ? 'bg-slate-50/40' : ''}`}>
+                          <td className="px-3 py-2.5 font-semibold text-[#1F2A44]">{dispName}</td>
+                          <td className="px-2 py-2.5 text-center text-slate-500">{d.category}</td>
+                          <td className="px-3 py-2.5 text-slate-700">{d.definition}</td>
+                          <td className="px-3 py-2.5 font-mono-num text-[11px] text-slate-800">
                             <div className="font-semibold">{dispPlain}</div>
-                            <div className="text-slate-500 dark:text-slate-400 mt-0.5 break-all">{dispExcel}</div>
+                            <div className="text-slate-500 mt-0.5 break-all">{dispExcel}</div>
                           </td>
-                          <td className="px-2 py-2 text-center whitespace-nowrap">{dispUnit}</td>
-                          <td className="px-2 py-2 whitespace-nowrap">{d.dataSource}</td>
-                          <td className="px-2 py-2 text-center whitespace-nowrap">{d.direction}</td>
-                          <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
+                          <td className="px-2 py-2.5 text-center whitespace-nowrap">{dispUnit}</td>
+                          <td className="px-2 py-2.5 whitespace-nowrap">{d.dataSource}</td>
+                          <td className="px-2 py-2.5 text-center whitespace-nowrap">{d.direction}</td>
+                          <td className="px-3 py-2.5 text-slate-700">
                             <div>{d.interpretation}</div>
-                            <div className="text-slate-500 dark:text-slate-400 mt-0.5">Example: {d.workedExample}</div>
+                            <div className="text-slate-500 mt-0.5">Example: {d.workedExample}</div>
                           </td>
                         </tr>
                       );
                     })}
                     {customKpis.map((ck, idx) => (
-                      <tr key={ck.id} className={`border-b border-slate-200 dark:border-slate-800 ${(KPI_DEFINITIONS.length + idx) % 2 === 1 ? 'bg-slate-50/70 dark:bg-slate-800/40' : ''}`}>
-                        <td className="px-3 py-2 font-semibold text-[var(--brand-primary)] dark:text-blue-400">{ck.id} · {ck.name}</td>
-                        <td className="px-2 py-2 text-center">{ck.category}</td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-300">User-defined custom KPI configured in ITSWF Settings.</td>
-                        <td className="px-3 py-2 font-mono-num text-[11px] text-slate-800 dark:text-slate-200">
+                      <tr key={ck.id} className={`border-b border-slate-100 ${(KPI_DEFINITIONS.length + idx) % 2 === 1 ? 'bg-slate-50/40' : ''}`}>
+                        <td className="px-3 py-2.5 font-semibold text-[#1F2A44]">{ck.id} · {ck.name}</td>
+                        <td className="px-2 py-2.5 text-center text-slate-500">{ck.category}</td>
+                        <td className="px-3 py-2.5 text-slate-700">User-defined custom KPI configured in ITSWF Settings.</td>
+                        <td className="px-3 py-2.5 font-mono-num text-[11px] text-slate-800">
                           <div className="font-semibold">{ck.formulaExpr}</div>
-                          <div className="text-slate-500 dark:text-slate-400 mt-0.5 break-all">
+                          <div className="text-slate-500 mt-0.5 break-all">
                             ={translateCustomFormulaToExcel(ck.formulaExpr, 'L', ltifrBasis, DEFAULT_EXCEL_HELPER_ROWS)}
                           </div>
                         </td>
-                        <td className="px-2 py-2 text-center whitespace-nowrap">{ck.unit}</td>
-                        <td className="px-2 py-2 whitespace-nowrap">Custom Formula</td>
-                        <td className="px-2 py-2 text-center whitespace-nowrap">{ck.direction}</td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
+                        <td className="px-2 py-2.5 text-center whitespace-nowrap">{ck.unit}</td>
+                        <td className="px-2 py-2.5 whitespace-nowrap">Custom Formula</td>
+                        <td className="px-2 py-2.5 text-center whitespace-nowrap">{ck.direction}</td>
+                        <td className="px-3 py-2.5 text-slate-700">
                           Evaluated dynamically across all 12 months, YTD column, KPI Summary sparklines, and Excel export.
                         </td>
                       </tr>

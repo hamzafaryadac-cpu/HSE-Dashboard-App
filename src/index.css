@@ -2,17 +2,23 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-sans: 'DM Sans', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
     --brand-primary: #1F2A44;
-    --brand-primary-hover: #2C3A5C;
+    --brand-primary-hover: #2A385B;
     --brand-soft: #EEF2F7;
-    --canvas-bg: #F4F6F9;
+    --canvas-bg: #F8FAFC;
     --surface-bg: #FFFFFF;
-    --surface-muted: #F2F4F7;
-    --border-color: #CBD5E1;
+    --surface-muted: #F1F5F9;
+    --border-color: #E2E8F0;
+    --border-strong: #CBD5E1;
+  }
+
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -20,11 +26,14 @@
     background-color: var(--canvas-bg);
     color: #0F172A;
     margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.015em;
   }
 }
 
@@ -43,8 +52,8 @@
   width: 6px;
 }
 .clean-scroll::-webkit-scrollbar-thumb {
-  background: rgba(31, 42, 68, 0.25);
-  border-radius: 3px;
+  background: rgba(31, 42, 68, 0.22);
+  border-radius: 9999px;
 }
 .clean-scroll::-webkit-scrollbar-track {
   background: transparent;

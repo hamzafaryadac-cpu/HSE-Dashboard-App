@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, User, UserPlus } from 'lucide-react';
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  ShieldCheck,
+  User,
+  UserPlus,
+} from 'lucide-react';
 import { PublicUser } from '../types/collaboration';
 
 export interface AuthSession {
@@ -49,7 +58,7 @@ export function LoginView({
         }
       })
       .catch(() => {
-        // Ignore network errors; fallback to standard login screen
+        // Fallback to standard login screen
       })
       .finally(() => {
         if (mounted) setCheckingStatus(false);
@@ -130,30 +139,30 @@ export function LoginView({
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F4F6F9] text-slate-900">
-      {/* Executive Navy Top Bar */}
-      <header className="bg-[#1F2A44] text-white border-b border-[#141C30]">
-        <div className="max-w-[1100px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 flex items-center justify-center bg-white/10 border border-white/20 text-white shrink-0">
+    <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] text-slate-900">
+      {/* Subtle Top Architectural Bar */}
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200">
+        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#1F2A44] text-white shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold tracking-tight text-white truncate">
+              <div className="text-sm font-bold tracking-tight text-[#1F2A44] truncate">
                 {dashboardTitle}
               </div>
-              <div className="text-[11px] text-slate-300 truncate">
+              <div className="text-[11px] text-slate-500 truncate">
                 {companyName} · {siteName}
               </div>
             </div>
           </div>
-          <span className="text-[11px] font-medium text-slate-300 hidden sm:inline">
-            Executive Navy Workspace
+          <span className="text-xs font-medium text-slate-500 hidden sm:inline whitespace-nowrap">
+            Executive Navy · HSE &amp; CAPA Portal
           </span>
         </div>
       </header>
 
-      {/* Centered Tabbed Auth Card Only */}
+      {/* Centered Light Auth Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
         <motion.section
           key={shakeKey}
@@ -164,77 +173,76 @@ export function LoginView({
               : { opacity: 1, y: 0 }
           }
           transition={{ duration: errorMsg ? 0.3 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-[440px] bg-white border border-slate-300 shadow-sm"
+          className="w-full max-w-[440px] bg-white border border-slate-200 rounded-2xl shadow-[0_8px_30px_rgba(15,23,42,0.05)] overflow-hidden"
         >
           {/* Tab Switcher */}
-          <div className="grid grid-cols-2 border-b border-slate-300 bg-[#EEF2F7]">
+          <div
+            className={`grid border-b border-slate-200 bg-slate-50/70 ${
+              !adminConfigured && !checkingStatus ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
+            {!adminConfigured && !checkingStatus && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('claim-admin')}
+                className={`py-3.5 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+                  activeTab === 'claim-admin'
+                    ? 'bg-white text-[#1F2A44] border-[#1F2A44]'
+                    : 'text-slate-500 border-transparent hover:text-[#1F2A44]'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Admin Setup</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab('login')}
-              className={`py-3 px-4 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+              className={`py-3.5 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
                 activeTab === 'login'
                   ? 'bg-white text-[#1F2A44] border-[#1F2A44]'
-                  : 'text-slate-600 border-transparent hover:text-[#1F2A44]'
+                  : 'text-slate-500 border-transparent hover:text-[#1F2A44]'
               }`}
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="w-3.5 h-3.5 shrink-0" />
               <span>Login</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('signup')}
-              className={`py-3 px-4 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+              className={`py-3.5 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
                 activeTab === 'signup'
                   ? 'bg-white text-[#1F2A44] border-[#1F2A44]'
-                  : 'text-slate-600 border-transparent hover:text-[#1F2A44]'
+                  : 'text-slate-500 border-transparent hover:text-[#1F2A44]'
               }`}
             >
-              <UserPlus className="w-3.5 h-3.5" />
+              <UserPlus className="w-3.5 h-3.5 shrink-0" />
               <span>Sign Up</span>
             </button>
           </div>
 
-          {!adminConfigured && !checkingStatus && (
-            <div className="bg-[#EEF2F7] border-b border-slate-300 px-5 py-2.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-[#1F2A44]">
-                Initial setup: Claim the single Admin account first.
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('claim-admin')}
-                className={`text-[11px] font-semibold px-2.5 py-1 border transition-colors ${
-                  activeTab === 'claim-admin'
-                    ? 'bg-[#1F2A44] text-white border-[#1F2A44]'
-                    : 'bg-white text-[#1F2A44] border-[#1F2A44] hover:bg-[#1F2A44] hover:text-white'
-                }`}
-              >
-                Admin Setup
-              </button>
-            </div>
-          )}
-
           <div className="p-6 sm:p-8">
-            <div className="mb-5">
+            <div className="mb-6">
               <h1 className="text-xl font-bold text-[#1F2A44] tracking-tight">
                 {activeTab === 'login'
-                  ? 'Sign In to Your Account'
+                  ? 'Sign In to Workspace'
                   : activeTab === 'signup'
-                  ? 'Create Team Member Account'
-                  : 'Claim Admin Account'}
+                  ? 'Create Team Account'
+                  : 'Initialize Admin Account'}
               </h1>
-              <p className="text-xs text-slate-600 mt-1">
+              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
                 {activeTab === 'login'
-                  ? 'Enter your User ID and password to access the HSE portal.'
+                  ? 'Enter your User ID and password to open the HSE & CAPA dashboard.'
                   : activeTab === 'signup'
-                  ? 'Register with your Name, User ID, and Password to submit HSE data and pictures for Admin approval.'
-                  : 'Set up the primary Admin credentials to manage users, approve merges, and export the master Excel file.'}
+                  ? 'Create your account with Full Name, User ID, and Password to submit safety data and photos.'
+                  : 'No preset password is active. Choose your own Admin User ID and password to unlock approvals, user management, and Excel exports.'}
               </p>
             </div>
 
             {errorMsg && (
               <div
                 role="alert"
-                className="mb-4 border border-[#C62828] bg-[#FDECEA] text-[#C62828] px-3.5 py-2.5 text-xs font-medium"
+                className="mb-5 rounded-lg border border-red-200 bg-red-50 text-[#DC2626] px-3.5 py-2.5 text-xs font-medium"
               >
                 {errorMsg}
               </div>
@@ -250,7 +258,7 @@ export function LoginView({
                     Full Name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       ref={firstFieldRef}
                       id="auth-fullname"
@@ -258,8 +266,12 @@ export function LoginView({
                       autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Enter your full name"
-                      className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 bg-[#F2F4F7] text-slate-900 focus:outline-none focus:bg-white focus:border-[#1F2A44] focus:ring-1 focus:ring-[#1F2A44]"
+                      placeholder={
+                        activeTab === 'claim-admin'
+                          ? 'e.g. HSE Manager'
+                          : 'Enter your full name'
+                      }
+                      className="w-full rounded-lg pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1F2A44] focus:ring-2 focus:ring-[#1F2A44]/10 transition-colors"
                       required
                     />
                   </div>
@@ -274,7 +286,7 @@ export function LoginView({
                   User ID
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     ref={activeTab === 'login' ? firstFieldRef : undefined}
                     id="auth-userid"
@@ -287,7 +299,7 @@ export function LoginView({
                         ? 'e.g. admin'
                         : 'Letters, numbers, dots, _ or -'
                     }
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 bg-[#F2F4F7] text-slate-900 focus:outline-none focus:bg-white focus:border-[#1F2A44] focus:ring-1 focus:ring-[#1F2A44]"
+                    className="w-full rounded-lg pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1F2A44] focus:ring-2 focus:ring-[#1F2A44]/10 transition-colors"
                     required
                   />
                 </div>
@@ -301,7 +313,7 @@ export function LoginView({
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
@@ -311,16 +323,16 @@ export function LoginView({
                     placeholder={
                       activeTab === 'login'
                         ? 'Enter your password'
-                        : 'Minimum 4 characters'
+                        : 'Minimum 3 characters'
                     }
-                    className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 bg-[#F2F4F7] text-slate-900 focus:outline-none focus:bg-white focus:border-[#1F2A44] focus:ring-1 focus:ring-[#1F2A44]"
+                    className="w-full rounded-lg pl-10 pr-11 py-2.5 text-sm border border-slate-300 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1F2A44] focus:ring-2 focus:ring-[#1F2A44]/10 transition-colors"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-[#1F2A44]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-[#1F2A44] hover:bg-slate-100 transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -330,23 +342,26 @@ export function LoginView({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#1F2A44] hover:bg-[#2C3A5C] transition-colors min-h-[44px] disabled:opacity-60"
+                className="w-full rounded-lg py-2.5 px-4 text-sm font-semibold text-white bg-[#1F2A44] hover:bg-[#2A385B] transition-colors min-h-[44px] disabled:opacity-60 inline-flex items-center justify-center gap-2"
               >
-                {submitting
-                  ? 'Please wait...'
-                  : activeTab === 'login'
-                  ? 'Sign In'
-                  : activeTab === 'signup'
-                  ? 'Create Account & Sign In'
-                  : 'Create Admin Account'}
+                <span>
+                  {submitting
+                    ? 'Please wait...'
+                    : activeTab === 'login'
+                    ? 'Sign In'
+                    : activeTab === 'signup'
+                    ? 'Create Account & Sign In'
+                    : 'Create Admin Account'}
+                </span>
+                {!submitting && <ArrowRight className="w-4 h-4" />}
               </button>
             </form>
           </div>
         </motion.section>
       </main>
 
-      <footer className="border-t border-slate-300 bg-white py-3 px-4 text-xs text-slate-500">
-        <div className="max-w-[1100px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <footer className="border-t border-slate-200 bg-white py-3.5 px-4 text-xs text-slate-500">
+        <div className="max-w-[1160px] mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>{dashboardTitle} · {companyName}</span>
           <span>Role-Based HSE &amp; CAPA Portal</span>
         </div>

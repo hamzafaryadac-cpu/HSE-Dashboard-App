@@ -4,11 +4,11 @@ import {
   DEPARTMENTS,
   EVENT_TYPES,
   MONTHS,
-  MonthCode,
+  type MonthCode,
   PRIORITIES,
   SEVERITIES,
-  WorkbookDataset,
-} from './hseSampleData';
+  type WorkbookDataset,
+} from './hseSampleData.ts';
 
 export type KpiStatus = 'On Target' | 'Warning' | 'Off Target' | 'Info';
 

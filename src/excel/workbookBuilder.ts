@@ -14,19 +14,19 @@ import {
   PRIORITIES,
   ROOT_CAUSES,
   SEVERITIES,
-  WorkbookDataset,
-} from '../data/hseSampleData';
+  type WorkbookDataset,
+} from '../data/hseSampleData.ts';
 import {
   DEFAULT_EXCEL_HELPER_ROWS,
-  ExcelHelperRowMap,
+  type ExcelHelperRowMap,
   translateCustomFormulaToExcel,
-} from '../data/kpiCalculator';
+} from '../data/kpiCalculator.ts';
 import {
-  ChartAnchorSpec,
-  NativeChartSpec,
-  SparklineSpec,
+  type ChartAnchorSpec,
+  type NativeChartSpec,
+  type SparklineSpec,
   injectNativeChartsAndSparklines,
-} from './ooxmlCharts';
+} from './ooxmlCharts.ts';
 
 const NAVY = 'FF1F2A44';
 const MID_GREY = 'FFD9D9D9';

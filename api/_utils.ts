@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { DEFAULT_SETTINGS, WorkbookDataset } from '../src/data/hseSampleData';
+import { DEFAULT_SETTINGS, type WorkbookDataset } from '../src/data/hseSampleData.ts';
 
 export interface ServerlessRequest extends IncomingMessage {
   body?: unknown;

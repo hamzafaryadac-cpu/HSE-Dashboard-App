@@ -5,7 +5,7 @@ import type {
   InspectionRow,
   TrainingRow,
   WorkbookDataset,
-} from '../data/hseSampleData';
+} from '../data/hseSampleData.ts';
 
 export type UserRole = 'admin' | 'user';
 

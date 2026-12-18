@@ -1,8 +1,8 @@
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
-import { WorkbookDataset, createSampleDataset } from '../data/hseSampleData';
-import { computeDashboardSnapshot } from '../data/kpiCalculator';
-import { buildHseWorkbookBuffer } from './workbookBuilder';
+import { type WorkbookDataset, createSampleDataset } from '../data/hseSampleData.ts';
+import { computeDashboardSnapshot } from '../data/kpiCalculator.ts';
+import { buildHseWorkbookBuffer } from './workbookBuilder.ts';
 
 export interface VerificationResult {
   passed: boolean;
@@ -65,7 +65,10 @@ function colLettersToNum(letters: string): number {
 type CellVal = string | number | boolean | null;
 
 class ExcelError {
-  constructor(public code: string) {}
+  code: string;
+  constructor(code: string) {
+    this.code = code;
+  }
 }
 
 /**

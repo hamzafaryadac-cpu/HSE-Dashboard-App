@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 
-const PRIMARY = 'var(--brand-primary, #1F2A44)';
+const PRIMARY = '#1F2A44';
 const GREY_DARK = '#64748B';
 const GREY_MID = '#94A3B8';
 const GREY_LIGHT = '#CBD5E1';
@@ -54,31 +54,31 @@ export function CorporateLineChart({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg p-4 sm:p-5 flex flex-col justify-between"
+      className="border border-slate-200 bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
+          <h3 className="text-sm font-semibold text-[#1F2A44]">{title}</h3>
           {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+            <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
           )}
         </div>
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{yLabel}</span>
+        <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{yLabel}</span>
       </div>
 
       {/* Clear readable active readout */}
-      <div className="mb-3 px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <span className="font-bold text-slate-900 dark:text-white font-mono-num">
+      <div className="mb-3 px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-lg flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        <span className="font-bold text-[#1F2A44] font-mono-num">
           {categories[safeIdx] || '-'}:
         </span>
         {series.map((s, idx) => (
-          <span key={s.name} className="font-mono-num text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+          <span key={s.name} className="font-mono-num text-slate-600 flex items-center gap-1.5">
             <span
               className="inline-block w-2.5 h-2.5 rounded-xs shrink-0"
               style={{ backgroundColor: s.color || (idx === 0 ? PRIMARY : GREY_DARK) }}
             />
             <span>{s.name}:</span>
-            <strong className="text-slate-900 dark:text-white">
+            <strong className="text-[#1F2A44]">
               {formatVal(s.values[safeIdx] ?? 0)}
             </strong>
           </span>
@@ -96,8 +96,7 @@ export function CorporateLineChart({
                 x2={width - pad.right}
                 y1={y}
                 y2={y}
-                stroke="currentColor"
-                className="text-slate-200 dark:text-slate-800"
+                stroke="#E2E8F0"
                 strokeDasharray={idx > 0 ? '3 3' : undefined}
                 strokeWidth="1"
               />
@@ -106,7 +105,7 @@ export function CorporateLineChart({
                 y={y + 4}
                 textAnchor="end"
                 fontSize="11"
-                className="fill-slate-600 dark:fill-slate-400"
+                fill="#64748B"
                 fontFamily="JetBrains Mono, monospace"
               >
                 {formatVal(val)}
@@ -122,8 +121,7 @@ export function CorporateLineChart({
             x2={getX(safeIdx)}
             y1={pad.top}
             y2={pad.top + plotH}
-            stroke="currentColor"
-            className="text-slate-300 dark:text-slate-600"
+            stroke="#CBD5E1"
             strokeDasharray="3 3"
             strokeWidth="1.25"
           />
@@ -137,11 +135,7 @@ export function CorporateLineChart({
             textAnchor="middle"
             fontSize="11"
             fontWeight={idx === safeIdx ? '700' : '500'}
-            className={
-              idx === safeIdx
-                ? 'fill-slate-900 dark:fill-white'
-                : 'fill-slate-500 dark:fill-slate-400'
-            }
+            fill={idx === safeIdx ? '#1F2A44' : '#64748B'}
           >
             {cat}
           </text>
@@ -180,7 +174,7 @@ export function CorporateLineChart({
           );
         })}
 
-        {/* Interactive invisible hit columns for easy mouse hover & mobile tap */}
+        {/* Interactive invisible hit columns for mouse hover & mobile tap */}
         {categories.map((cat, i) => {
           const colW = plotW / Math.max(categories.length, 1);
           const x = getX(i) - colW / 2;
@@ -201,7 +195,7 @@ export function CorporateLineChart({
       </svg>
 
       {series.length > 1 && (
-        <div className="flex flex-wrap items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600">
           {series.map((s, idx) => (
             <div key={s.name} className="flex items-center gap-1.5">
               <span
@@ -271,31 +265,31 @@ export function CorporateColumnChart({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg p-4 sm:p-5 flex flex-col justify-between"
+      className="border border-slate-200 bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
+          <h3 className="text-sm font-semibold text-[#1F2A44]">{title}</h3>
           {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+            <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
           )}
         </div>
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{yLabel}</span>
+        <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{yLabel}</span>
       </div>
 
       {/* Clear active readout bar */}
-      <div className="mb-3 px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <span className="font-bold text-slate-900 dark:text-white font-mono-num">
+      <div className="mb-3 px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-lg flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        <span className="font-bold text-[#1F2A44] font-mono-num">
           {categories[safeIdx] || '-'}:
         </span>
         {series.map((s, idx) => (
-          <span key={s.name} className="font-mono-num text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+          <span key={s.name} className="font-mono-num text-slate-600 flex items-center gap-1.5">
             <span
               className="inline-block w-2.5 h-2.5 rounded-xs shrink-0"
               style={{ backgroundColor: s.color || colors[idx % colors.length] }}
             />
             <span>{s.name}:</span>
-            <strong className="text-slate-900 dark:text-white">
+            <strong className="text-[#1F2A44]">
               {formatVal(s.values[safeIdx] ?? 0)}
             </strong>
           </span>
@@ -313,8 +307,7 @@ export function CorporateColumnChart({
                 x2={width - pad.right}
                 y1={y}
                 y2={y}
-                stroke="currentColor"
-                className="text-slate-200 dark:text-slate-800"
+                stroke="#E2E8F0"
                 strokeDasharray={idx > 0 ? '3 3' : undefined}
                 strokeWidth="1"
               />
@@ -323,7 +316,7 @@ export function CorporateColumnChart({
                 y={y + 4}
                 textAnchor="end"
                 fontSize="11"
-                className="fill-slate-600 dark:fill-slate-400"
+                fill="#64748B"
                 fontFamily="JetBrains Mono, monospace"
               >
                 {formatVal(val)}
@@ -351,9 +344,8 @@ export function CorporateColumnChart({
                   y={pad.top}
                   width={Math.max(4, groupW - 4)}
                   height={plotH}
-                  fill="currentColor"
-                  className="text-slate-100/80 dark:text-slate-800/50"
-                  rx="3"
+                  fill="#F1F5F9"
+                  rx="4"
                 />
               )}
               <text
@@ -362,11 +354,7 @@ export function CorporateColumnChart({
                 textAnchor="middle"
                 fontSize="11"
                 fontWeight={isSel ? '700' : '500'}
-                className={
-                  isSel
-                    ? 'fill-slate-900 dark:fill-white'
-                    : 'fill-slate-500 dark:fill-slate-400'
-                }
+                fill={isSel ? '#1F2A44' : '#64748B'}
               >
                 {cat}
               </text>
@@ -387,7 +375,7 @@ export function CorporateColumnChart({
                       width={barW}
                       height={Math.max(0, h)}
                       fill={fill}
-                      opacity={isSel ? 1 : 0.88}
+                      opacity={isSel ? 1 : 0.86}
                     />
                   );
                 } else {
@@ -403,13 +391,12 @@ export function CorporateColumnChart({
                       width={Math.max(3, barW - 1.5)}
                       height={Math.max(0, h)}
                       fill={fill}
-                      opacity={isSel ? 1 : 0.88}
-                      rx="1.5"
+                      opacity={isSel ? 1 : 0.86}
+                      rx="2"
                     />
                   );
                 }
               })}
-              {/* Direct value label above selected bar or single-series bar */}
               {(series.length === 1 || isSel) && (
                 <text
                   x={cx + groupW / 2}
@@ -418,7 +405,7 @@ export function CorporateColumnChart({
                   fontSize="10"
                   fontWeight="700"
                   fontFamily="JetBrains Mono, monospace"
-                  className="fill-slate-800 dark:fill-slate-200"
+                  fill="#1F2A44"
                 >
                   {stacked ? formatVal(totalGroupVal) : series.length === 1 ? formatVal(series[0].values[cIdx] || 0) : ''}
                 </text>
@@ -429,7 +416,7 @@ export function CorporateColumnChart({
       </svg>
 
       {series.length > 1 && (
-        <div className="flex flex-wrap items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600">
           {series.map((s, idx) => (
             <div key={s.name} className="flex items-center gap-1.5">
               <span
@@ -466,16 +453,16 @@ export function CorporateHorizontalBarChart({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg p-4 sm:p-5 flex flex-col justify-between"
+      className="border border-slate-200 bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
+          <h3 className="text-sm font-semibold text-[#1F2A44]">{title}</h3>
           {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+            <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
           )}
         </div>
-        <span className="text-xs font-mono-num font-medium text-slate-500 dark:text-slate-400">
+        <span className="text-xs font-mono-num font-semibold text-slate-500">
           Total: {totalPrimary}
         </span>
       </div>
@@ -486,19 +473,19 @@ export function CorporateHorizontalBarChart({
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-slate-800 dark:text-slate-200">
+                <span className="font-medium text-slate-700">
                   {item.label}
                 </span>
-                <span className="font-mono-num text-slate-900 dark:text-white font-semibold shrink-0">
+                <span className="font-mono-num text-[#1F2A44] font-semibold shrink-0">
                   {hasSecondary
-                    ? `${item.primary} ${items[0]?.primaryName ? '' : ''} / ${item.secondary ?? 0}`
+                    ? `${item.primary} / ${item.secondary ?? 0}`
                     : `${item.primary} (${sharePct}%)`}
                 </span>
               </div>
               <div className="space-y-1">
-                <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded-sm overflow-hidden w-full">
+                <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden w-full">
                   <div
-                    className="h-3 rounded-sm transition-all duration-300"
+                    className="h-2.5 rounded-full transition-all duration-300"
                     style={{
                       width: `${Math.max(item.primary > 0 ? 3 : 0, (item.primary / maxVal) * 100)}%`,
                       backgroundColor: PRIMARY,
@@ -506,9 +493,9 @@ export function CorporateHorizontalBarChart({
                   />
                 </div>
                 {hasSecondary && (
-                  <div className="h-2.5 bg-slate-100 dark:bg-slate-800 rounded-sm overflow-hidden w-full">
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden w-full">
                     <div
-                      className="h-2.5 bg-slate-400 dark:bg-slate-500 rounded-sm transition-all duration-300"
+                      className="h-2 bg-slate-400 rounded-full transition-all duration-300"
                       style={{
                         width: `${Math.max((item.secondary ?? 0) > 0 ? 3 : 0, ((item.secondary ?? 0) / maxVal) * 100)}%`,
                       }}
@@ -522,13 +509,13 @@ export function CorporateHorizontalBarChart({
       </div>
 
       {hasSecondary && (
-        <div className="flex flex-wrap items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600">
           <div className="flex items-center gap-1.5">
             <span className="inline-block w-3 h-2.5 rounded-xs" style={{ backgroundColor: PRIMARY }} />
             <span>{items[0]?.primaryName || 'Primary'}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="inline-block w-3 h-2.5 rounded-xs bg-slate-400 dark:bg-slate-500" />
+            <span className="inline-block w-3 h-2.5 rounded-xs bg-slate-400" />
             <span>{items[0]?.secondaryName || 'Secondary'}</span>
           </div>
         </div>
@@ -552,7 +539,7 @@ export function MiniSparkline({ values }: { values: number[] }) {
     .join(' ');
   return (
     <svg width={w} height={h} className="inline-block align-middle">
-      <polyline fill="none" stroke="var(--brand-primary, #1F2A44)" strokeWidth="1.75" points={pts} />
+      <polyline fill="none" stroke="#1F2A44" strokeWidth="1.75" points={pts} />
     </svg>
   );
 }

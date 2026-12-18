@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
+import { ArrowUpRight } from 'lucide-react';
 import { CustomKpiDef, MONTHS, MonthCode, WorkbookDataset } from '../data/hseSampleData';
 import {
   DashboardSnapshot,
@@ -22,19 +23,32 @@ export type NavTarget =
   | 'approvals'
   | 'settings';
 
-function StatusBox({ status }: { status: KpiStatus }) {
-  const cls =
-    status === 'On Target'
-      ? 'bg-[#2E7D32] text-white'
-      : status === 'Warning'
-      ? 'bg-[#F9A825] text-black'
-      : status === 'Off Target'
-      ? 'bg-[#C62828] text-white'
-      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+export function SemanticStatusTag({ status }: { status: KpiStatus }) {
+  if (status === 'On Target') {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-[#16A34A] border border-emerald-200 whitespace-nowrap">
+        On Target
+      </span>
+    );
+  }
+  if (status === 'Warning') {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-[#D97706] border border-amber-200 whitespace-nowrap">
+        Warning
+      </span>
+    );
+  }
+  if (status === 'Off Target') {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 text-[#DC2626] border border-red-200 whitespace-nowrap">
+        Off Target
+      </span>
+    );
+  }
   return (
-    <div className={`px-2 py-1 text-center text-xs font-semibold ${cls}`}>
-      {status}
-    </div>
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
+      Info
+    </span>
   );
 }
 
@@ -52,28 +66,23 @@ function KpiCard({ title, valueStr, targetStr, ytdStr, status, index = 0 }: KpiC
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, delay: Math.min(index * 0.03, 0.25), ease: [0.16, 1, 0.3, 1] }}
-      className="border border-[var(--border-color)] bg-white dark:bg-slate-900 flex flex-col justify-between shadow-xs"
+      transition={{ duration: 0.2, delay: Math.min(index * 0.025, 0.22), ease: [0.16, 1, 0.3, 1] }}
+      className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 hover:border-slate-300 transition-colors"
     >
-      <div
-        className="bg-[var(--brand-primary)] text-white px-3 py-1.5 text-xs font-semibold text-center truncate"
-        title={title}
-      >
-        {title}
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-xs font-medium text-slate-600 leading-snug line-clamp-2" title={title}>
+          {title}
+        </span>
+        <SemanticStatusTag status={status} />
       </div>
-      <div className="px-3 py-3 text-center">
-        <div className="text-2xl font-bold text-[var(--brand-primary)] dark:text-white font-mono-num leading-tight">
-          {valueStr}
-        </div>
+
+      <div className="text-2xl font-bold text-[#1F2A44] font-mono-num tracking-tight">
+        {valueStr}
       </div>
-      <div className="px-3 py-1 text-center text-[11px] text-slate-600 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800 font-mono-num">
-        Target: {targetStr}
-      </div>
-      <div className="px-3 py-1 text-center text-[11px] font-semibold text-slate-800 dark:text-slate-200 bg-[var(--surface-muted)] dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 font-mono-num">
-        YTD: {ytdStr}
-      </div>
-      <div className="border-t border-slate-300 dark:border-slate-700">
-        <StatusBox status={status} />
+
+      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono-num">
+        <span>Target {targetStr}</span>
+        <span className="font-semibold text-[#1F2A44]">YTD {ytdStr}</span>
       </div>
     </motion.div>
   );
@@ -252,77 +261,89 @@ export function ExecutiveDashboardView({
 
   return (
     <div className="space-y-6">
-      {/* Top Executive Header & Month Selector */}
-      <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-        <div className="bg-[var(--brand-primary)] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      {/* Light Executive Overview Header & Month Controls */}
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div>
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1F2A44] tracking-tight">
               {settings.dashboardTitle || 'ITSWF Dashboard'}
             </h1>
-            <p className="text-xs text-slate-200 mt-0.5">
-              {settings.companyName} · {settings.siteName} · Basis: {basis.toLocaleString()} hrs · LTIFR: {ltifrBasis.toLocaleString()} hrs
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              {settings.companyName} · {settings.siteName} · Basis {basis.toLocaleString()} hrs · LTIFR {ltifrBasis.toLocaleString()} hrs
             </p>
           </div>
-          <div className="text-left sm:text-right text-xs text-slate-200 font-mono-num">
-            <div>Reporting Year: {settings.reportingYear}</div>
-            <div>As-Of: {snapshot.asOfDate}</div>
-          </div>
-        </div>
 
-        <div className="px-4 sm:px-5 py-3 bg-[var(--surface-muted)] dark:bg-slate-800 border-t border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <label htmlFor="month-selector" className="text-xs font-semibold text-[var(--brand-primary)] dark:text-slate-200">
-              Reporting Month (Dashboard!C4):
-            </label>
-            <select
-              id="month-selector"
-              value={settings.reportingMonth}
-              onChange={(e) => onSelectMonth(e.target.value as MonthCode)}
-              className="border border-[var(--brand-primary)] dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-[var(--brand-primary)] dark:text-white focus:outline-none min-h-[36px]"
-            >
-              {MONTHS.map((m) => (
-                <option key={m} value={m}>
-                  {m} {settings.reportingYear}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700 dark:text-slate-300 font-mono-num">
-            <span>Month Hours: <strong>{current.manHours.toLocaleString()}</strong></span>
-            <span aria-hidden="true">·</span>
-            <span>YTD Hours: <strong>{ytd.manHours.toLocaleString()}</strong></span>
-            <span aria-hidden="true">·</span>
-            <span>Safe Hours Since LTI: <strong>{current.safeManHoursSinceLti.toLocaleString()}</strong></span>
+            <div className="flex items-center gap-2">
+              <label htmlFor="month-selector" className="text-xs font-semibold text-slate-600 whitespace-nowrap">
+                Reporting Month
+              </label>
+              <select
+                id="month-selector"
+                value={settings.reportingMonth}
+                onChange={(e) => onSelectMonth(e.target.value as MonthCode)}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#1F2A44] focus:outline-none focus:border-[#1F2A44] min-h-[38px]"
+              >
+                {MONTHS.map((m) => (
+                  <option key={m} value={m}>
+                    {m} {settings.reportingYear}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Graphical Command Map — Single-column mobile, multi-column desktop */}
-      <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-        <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
-          <span>ITSWF GRAPHICAL COMMAND MAP</span>
-          <span className="text-[11px] font-normal text-slate-200">
-            Tap any module tile to jump or open
-          </span>
+        {/* Clean Unboxed Exposure Summary Strip */}
+        <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="flex items-baseline justify-between sm:block">
+            <span className="text-slate-500">Month Man-Hours</span>
+            <div className="text-base font-bold text-[#1F2A44] font-mono-num sm:mt-0.5">
+              {current.manHours.toLocaleString()}
+            </div>
+          </div>
+          <div className="flex items-baseline justify-between sm:block">
+            <span className="text-slate-500">YTD Man-Hours ({settings.reportingYear})</span>
+            <div className="text-base font-bold text-[#1F2A44] font-mono-num sm:mt-0.5">
+              {ytd.manHours.toLocaleString()}
+            </div>
+          </div>
+          <div className="flex items-baseline justify-between sm:block">
+            <span className="text-slate-500">Safe Hours Since Last LTI (As of {snapshot.asOfDate})</span>
+            <div className="text-base font-bold text-[#16A34A] font-mono-num sm:mt-0.5">
+              {current.safeManHoursSinceLti.toLocaleString()}
+            </div>
+          </div>
         </div>
-        <div className="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-[var(--canvas-bg)] dark:bg-slate-950/60">
+      </section>
+
+      {/* Graphical Command Map — Single-column mobile, clean interactive jump cards */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-bold text-[#1F2A44] uppercase tracking-wider">
+            Command Map
+          </h2>
+          <span className="text-xs text-slate-500">Tap any module to inspect</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <button
             type="button"
             onClick={() => jumpToSection('sec-hse-kpis')}
-            className="text-left border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-2 min-h-[76px]"
+            className="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-[#1F2A44] transition-colors flex flex-col justify-between gap-3 min-h-[88px] group"
           >
             <div>
-              <div className="text-[11px] font-bold text-[var(--brand-primary)] dark:text-blue-400 uppercase tracking-wide">
-                1. HSE Rates
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[#1F2A44]">
+                <span>HSE Rates</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1F2A44]" />
               </div>
-              <div className="text-xs font-mono-num text-slate-700 dark:text-slate-300 mt-1">
-                TRIR: <strong>{current.trir.toFixed(2)}</strong> · LTIFR: <strong>{current.ltifr.toFixed(2)}</strong>
+              <div className="text-xs font-mono-num text-slate-600 mt-1.5">
+                TRIR <strong className="text-[#1F2A44]">{current.trir.toFixed(2)}</strong> · LTIFR <strong className="text-[#1F2A44]">{current.ltifr.toFixed(2)}</strong>
               </div>
             </div>
-            <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800">
+            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div
-                className={`h-full ${current.trir <= tgt.trir ? 'bg-[#2E7D32]' : 'bg-[#C62828]'}`}
+                className={`h-full rounded-full ${current.trir <= tgt.trir ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}
                 style={{ width: `${Math.min(100, Math.round((current.trir / Math.max(0.1, tgt.trir * 2)) * 100))}%` }}
               />
             </div>
@@ -331,135 +352,147 @@ export function ExecutiveDashboardView({
           <button
             type="button"
             onClick={() => (onNavigate ? onNavigate('capa') : jumpToSection('sec-capa-overview'))}
-            className="text-left border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-2 min-h-[76px]"
+            className="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-[#1F2A44] transition-colors flex flex-col justify-between gap-3 min-h-[88px] group"
           >
             <div>
-              <div className="text-[11px] font-bold text-[var(--brand-primary)] dark:text-blue-400 uppercase tracking-wide">
-                2. CAPA Tracker
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[#1F2A44]">
+                <span>CAPA Tracker</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1F2A44]" />
               </div>
-              <div className="text-xs font-mono-num text-slate-700 dark:text-slate-300 mt-1">
-                Open: <strong>{current.capaOpenCum}</strong> · Overdue:{' '}
-                <strong className={current.capaOverdueCum > 0 ? 'text-[#C62828] dark:text-red-400' : ''}>
+              <div className="text-xs font-mono-num text-slate-600 mt-1.5">
+                Open <strong className="text-[#1F2A44]">{current.capaOpenCum}</strong> · Overdue{' '}
+                <strong className={current.capaOverdueCum > 0 ? 'text-[#DC2626]' : 'text-[#1F2A44]'}>
                   {current.capaOverdueCum}
                 </strong>
               </div>
             </div>
-            <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800">
-              <div className="h-full bg-[var(--brand-primary)]" style={{ width: `${capaClosurePctNum}%` }} />
+            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-full rounded-full bg-[#1F2A44]" style={{ width: `${capaClosurePctNum}%` }} />
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => jumpToSection('sec-hse-charts')}
-            className="text-left border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-2 min-h-[76px]"
+            className="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-[#1F2A44] transition-colors flex flex-col justify-between gap-3 min-h-[88px] group"
           >
             <div>
-              <div className="text-[11px] font-bold text-[var(--brand-primary)] dark:text-blue-400 uppercase tracking-wide">
-                3. Compliance
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[#1F2A44]">
+                <span>Compliance</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1F2A44]" />
               </div>
-              <div className="text-xs font-mono-num text-slate-700 dark:text-slate-300 mt-1">
-                Insp: <strong>{inspPctNum}%</strong> · Train: <strong>{trainPctNum}%</strong>
+              <div className="text-xs font-mono-num text-slate-600 mt-1.5">
+                Insp <strong className="text-[#1F2A44]">{inspPctNum}%</strong> · Train <strong className="text-[#1F2A44]">{trainPctNum}%</strong>
               </div>
             </div>
-            <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800">
-              <div className="h-full bg-[#2E7D32]" style={{ width: `${Math.round((inspPctNum + trainPctNum) / 2)}%` }} />
+            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-full rounded-full bg-[#16A34A]" style={{ width: `${Math.round((inspPctNum + trainPctNum) / 2)}%` }} />
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate?.('summary')}
-            className="text-left border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-2 min-h-[76px]"
+            className="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-[#1F2A44] transition-colors flex flex-col justify-between gap-3 min-h-[88px] group"
           >
             <div>
-              <div className="text-[11px] font-bold text-[var(--brand-primary)] dark:text-blue-400 uppercase tracking-wide">
-                4. KPI Summary
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[#1F2A44]">
+                <span>KPI Matrix</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1F2A44]" />
               </div>
-              <div className="text-xs font-mono-num text-slate-700 dark:text-slate-300 mt-1">
-                <strong>{31 + customKpis.length}</strong> KPIs · 12-Mo Trend
+              <div className="text-xs font-mono-num text-slate-600 mt-1.5">
+                <strong className="text-[#1F2A44]">{31 + customKpis.length}</strong> KPIs · 12-Mo Trend
               </div>
             </div>
-            <div className="text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400">Open Matrix &rarr;</div>
+            <div className="text-[11px] font-semibold text-[#1F2A44]">Open Matrix</div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate?.('data')}
-            className="text-left border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-2 min-h-[76px]"
+            className="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-[#1F2A44] transition-colors flex flex-col justify-between gap-3 min-h-[88px] group"
           >
             <div>
-              <div className="text-[11px] font-bold text-[var(--brand-primary)] dark:text-blue-400 uppercase tracking-wide">
-                5. Data Registers
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[#1F2A44]">
+                <span>Data Registers</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1F2A44]" />
               </div>
-              <div className="text-xs font-mono-num text-slate-700 dark:text-slate-300 mt-1">
-                <strong>{totalRegisterRows}</strong> Rows · 5 Tables
+              <div className="text-xs font-mono-num text-slate-600 mt-1.5">
+                <strong className="text-[#1F2A44]">{totalRegisterRows}</strong> Rows · 5 Tables
               </div>
             </div>
-            <div className="text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400">Add / Edit Rows &rarr;</div>
+            <div className="text-[11px] font-semibold text-[#1F2A44]">Add / Edit Rows</div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate?.('settings')}
-            className="text-left border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-2 min-h-[76px]"
+            className="text-left rounded-xl border border-slate-200 bg-white p-4 hover:border-[#1F2A44] transition-colors flex flex-col justify-between gap-3 min-h-[88px] group"
           >
             <div>
-              <div className="text-[11px] font-bold text-[var(--brand-primary)] dark:text-blue-400 uppercase tracking-wide">
-                6. Settings &amp; Formulas
+              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[#1F2A44]">
+                <span>Formulas &amp; Rules</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1F2A44]" />
               </div>
-              <div className="text-xs font-mono-num text-slate-700 dark:text-slate-300 mt-1">
-                <strong>{customKpis.length}</strong> Custom · {settings.excelProtectionEnabled ? 'Locked' : 'Editable .xlsx'}
+              <div className="text-xs font-mono-num text-slate-600 mt-1.5">
+                <strong className="text-[#1F2A44]">{customKpis.length}</strong> Custom · {settings.excelProtectionEnabled ? 'Locked' : 'Editable'}
               </div>
             </div>
-            <div className="text-[11px] font-semibold text-[var(--brand-primary)] dark:text-blue-400">Customize App &rarr;</div>
+            <div className="text-[11px] font-semibold text-[#1F2A44]">Customize App</div>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* KPI Card Row 1 — Single column mobile */}
-      <div id="sec-hse-kpis" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {row1Cards.map((c, idx) => (
-          <KpiCard key={c.title} {...c} index={idx} />
-        ))}
-      </div>
-
-      {/* KPI Card Row 2 — Single column mobile */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {row2Cards.map((c, idx) => (
-          <KpiCard key={c.title} {...c} index={idx + 6} />
-        ))}
-      </div>
+      {/* Core HSE & Compliance KPI Grid */}
+      <section id="sec-hse-kpis" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-bold text-[#1F2A44] uppercase tracking-wider">
+            Key Safety &amp; Compliance Indicators ({settings.reportingMonth})
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+          {row1Cards.map((c, idx) => (
+            <KpiCard key={c.title} {...c} index={idx} />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+          {row2Cards.map((c, idx) => (
+            <KpiCard key={c.title} {...c} index={idx + 6} />
+          ))}
+        </div>
+      </section>
 
       {/* Custom Formula KPI Cards */}
       {customCards.length > 0 && (
-        <div>
-          <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span>CUSTOM FORMULA KPIs (USER-DEFINED)</span>
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-[#1F2A44] uppercase tracking-wider">
+              Custom Formula KPIs
+            </h2>
             {onNavigate && (
               <button
                 type="button"
                 onClick={() => onNavigate('settings')}
-                className="bg-white text-[var(--brand-primary)] px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-100"
+                className="text-xs font-semibold text-[#1F2A44] hover:underline"
               >
                 Edit / Add Formulas
               </button>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             {customCards.map((c, idx) => (
               <KpiCard key={c.title} {...c} index={idx} />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Clean View Switcher for Charts to keep Mobile Clean & Uncluttered */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-2">
-        <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-          Interactive Graphical Analytics
-        </div>
-        <div className="flex items-center gap-1.5">
+      {/* Clean View Switcher for Graphical Analytics */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-b border-slate-200 pb-3">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[#1F2A44]">
+          Graphical Analytics
+        </h2>
+        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 gap-1">
           {(
             [
               ['all', 'All Charts'],
@@ -471,10 +504,10 @@ export function ExecutiveDashboardView({
               key={id}
               type="button"
               onClick={() => setChartTab(id)}
-              className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                 chartTab === id
-                  ? 'bg-[var(--brand-primary)] text-white'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-[var(--border-color)] hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F2A44] text-white'
+                  : 'text-slate-600 hover:text-[#1F2A44]'
               }`}
             >
               {label}
@@ -485,39 +518,28 @@ export function ExecutiveDashboardView({
 
       {/* Integrated CAPA Graphical Overview */}
       {(chartTab === 'all' || chartTab === 'capa') && (
-        <div id="sec-capa-overview" className="space-y-3">
-          <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
-            <span>CAPA GRAPHICAL OVERVIEW — ACTIVE ACTIONS &amp; CLOSURE VELOCITY</span>
+        <section id="sec-capa-overview" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#1F2A44]">CAPA Overview &amp; Closure Velocity</h3>
+              <p className="text-xs text-slate-500">
+                Total {current.capaTotalCum} · Open {current.capaOpenCum} · Closed {current.capaClosedCum} · Overdue{' '}
+                <strong className={current.capaOverdueCum > 0 ? 'text-[#DC2626]' : 'text-[#16A34A]'}>
+                  {current.capaOverdueCum}
+                </strong>
+              </p>
+            </div>
             {onNavigate && (
               <button
                 type="button"
                 onClick={() => onNavigate('capa')}
-                className="bg-white text-[var(--brand-primary)] px-2.5 py-0.5 text-[11px] font-semibold hover:bg-slate-100"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-[#1F2A44] hover:border-[#1F2A44] transition-colors"
               >
-                Open Full CAPA Dashboard &rarr;
+                Open Full CAPA Dashboard
               </button>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 text-center">
-              <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Total CAPAs (Cum)</div>
-              <div className="text-xl font-bold text-[var(--brand-primary)] dark:text-white font-mono-num mt-1">{current.capaTotalCum}</div>
-            </div>
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 text-center">
-              <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Open (Active)</div>
-              <div className="text-xl font-bold text-[var(--brand-primary)] dark:text-white font-mono-num mt-1">{current.capaOpenCum}</div>
-            </div>
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 text-center">
-              <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Closed CAPAs</div>
-              <div className="text-xl font-bold text-[#2E7D32] dark:text-emerald-400 font-mono-num mt-1">{current.capaClosedCum}</div>
-            </div>
-            <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900 p-3 text-center">
-              <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Overdue CAPAs</div>
-              <div className={`text-xl font-bold font-mono-num mt-1 ${current.capaOverdueCum > 0 ? 'text-[#C62828] dark:text-red-400' : 'text-[#2E7D32] dark:text-emerald-400'}`}>
-                {current.capaOverdueCum}
-              </div>
-            </div>
-          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <CorporateColumnChart
               title="Cumulative CAPA Status by Month"
@@ -526,7 +548,7 @@ export function ExecutiveDashboardView({
               yLabel="CAPAs"
               stacked
               series={[
-                { name: 'Closed', values: monthly.map((m) => m.capaClosedCum), color: 'var(--brand-primary)' },
+                { name: 'Closed', values: monthly.map((m) => m.capaClosedCum), color: '#1F2A44' },
                 { name: 'Active (Open)', values: monthly.map((m) => m.capaOpenCum), color: '#94A3B8' },
               ]}
             />
@@ -542,15 +564,13 @@ export function ExecutiveDashboardView({
               }))}
             />
           </div>
-        </div>
+        </section>
       )}
 
       {/* HSE Performance Charts */}
       {(chartTab === 'all' || chartTab === 'rates') && (
-        <div id="sec-hse-charts">
-          <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold mb-3">
-            PERFORMANCE TRENDS &amp; INCIDENT ANALYTICS
-          </div>
+        <section id="sec-hse-charts" className="space-y-4">
+          <h3 className="text-sm font-bold text-[#1F2A44]">Performance Trends &amp; Incident Analytics</h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <CorporateLineChart
               title="Monthly TRIR & LTIFR vs Target"
@@ -558,9 +578,9 @@ export function ExecutiveDashboardView({
               categories={MONTHS}
               yLabel="Rate"
               series={[
-                { name: 'TRIR', values: monthly.map((m) => m.trir), color: 'var(--brand-primary)' },
+                { name: 'TRIR', values: monthly.map((m) => m.trir), color: '#1F2A44' },
                 { name: 'LTIFR', values: monthly.map((m) => m.ltifr), color: '#64748B' },
-                { name: 'TRIR Target', values: monthly.map(() => tgt.trir), color: '#C62828', dashed: true },
+                { name: 'TRIR Target', values: monthly.map(() => tgt.trir), color: '#DC2626', dashed: true },
               ]}
             />
             <CorporateColumnChart
@@ -569,9 +589,9 @@ export function ExecutiveDashboardView({
               categories={MONTHS}
               yLabel="Count"
               series={[
-                { name: 'Recordables', values: monthly.map((m) => m.recordableCount), color: 'var(--brand-primary)' },
+                { name: 'Recordables', values: monthly.map((m) => m.recordableCount), color: '#1F2A44' },
                 { name: 'First Aid', values: monthly.map((m) => m.facCount), color: '#64748B' },
-                { name: 'Near Miss', values: monthly.map((m) => m.nearMissCount), color: '#94A3B8' },
+                { name: 'Near Miss', values: monthly.map((m) => m.nearMissCount), color: '#CBD5E1' },
               ]}
             />
             <CorporateHorizontalBarChart
@@ -592,7 +612,7 @@ export function ExecutiveDashboardView({
               yLabel="Hours"
               formatVal={(v) => `${Math.round(v / 1000)}k`}
               series={[
-                { name: 'Man-Hours', values: monthly.map((m) => m.manHours), color: 'var(--brand-primary)' },
+                { name: 'Man-Hours', values: monthly.map((m) => m.manHours), color: '#1F2A44' },
               ]}
             />
             <CorporateLineChart
@@ -602,8 +622,8 @@ export function ExecutiveDashboardView({
               yLabel="Count"
               formatVal={(v) => String(Math.round(v))}
               series={[
-                { name: 'Near Misses (Leading)', values: monthly.map((m) => m.nearMissCount), color: '#2E7D32' },
-                { name: 'Recordables (Lagging)', values: monthly.map((m) => m.recordableCount), color: '#C62828' },
+                { name: 'Near Misses (Leading)', values: monthly.map((m) => m.nearMissCount), color: '#16A34A' },
+                { name: 'Recordables (Lagging)', values: monthly.map((m) => m.recordableCount), color: '#DC2626' },
               ]}
             />
             <CorporateHorizontalBarChart
@@ -615,41 +635,39 @@ export function ExecutiveDashboardView({
               }))}
             />
           </div>
-        </div>
+        </section>
       )}
 
       {/* YTD Summary & Audit Findings — Mobile single-column cards + Desktop tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-          <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold">
-            YTD EXECUTIVE PERFORMANCE SUMMARY
+        <div className="border border-slate-200 bg-white rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+            <h3 className="text-sm font-bold text-[#1F2A44]">YTD Executive Performance Summary</h3>
           </div>
 
           {/* Mobile Single-Column Cards */}
-          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="md:hidden divide-y divide-slate-100">
             {ytdSummaryRows.map((row) => (
-              <div key={row.name} className="p-3 space-y-2">
+              <div key={row.name} className="p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">{row.name}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">{row.cat}</div>
+                    <div className="text-xs font-semibold text-[#1F2A44]">{row.name}</div>
+                    <div className="text-[11px] text-slate-500">{row.cat}</div>
                   </div>
-                  <div className="w-24 shrink-0">
-                    <StatusBox status={row.status} />
-                  </div>
+                  <SemanticStatusTag status={row.status} />
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-[11px] font-mono-num bg-[var(--surface-muted)] dark:bg-slate-800 p-2">
+                <div className="grid grid-cols-3 gap-2 text-[11px] font-mono-num bg-slate-50 rounded-lg p-2.5">
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">{settings.reportingMonth}</div>
-                    <div className="font-semibold text-slate-900 dark:text-white">{row.mVal}</div>
+                    <div className="text-slate-500">{settings.reportingMonth}</div>
+                    <div className="font-semibold text-slate-900">{row.mVal}</div>
                   </div>
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">YTD</div>
-                    <div className="font-bold text-[var(--brand-primary)] dark:text-blue-400">{row.yVal}</div>
+                    <div className="text-slate-500">YTD</div>
+                    <div className="font-bold text-[#1F2A44]">{row.yVal}</div>
                   </div>
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">Target</div>
-                    <div className="font-semibold text-slate-700 dark:text-slate-300">{row.tgtStr}</div>
+                    <div className="text-slate-500">Target</div>
+                    <div className="font-semibold text-slate-700">{row.tgtStr}</div>
                   </div>
                 </div>
               </div>
@@ -660,25 +678,25 @@ export function ExecutiveDashboardView({
           <div className="hidden md:block overflow-x-auto clean-scroll">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-[var(--brand-primary)] text-white border-b border-slate-700">
-                  <th className="text-left px-3 py-2 font-semibold">Indicator</th>
-                  <th className="text-center px-2 py-2 font-semibold">Category</th>
-                  <th className="text-right px-3 py-2 font-semibold">{settings.reportingMonth}</th>
-                  <th className="text-right px-3 py-2 font-semibold">YTD</th>
-                  <th className="text-right px-3 py-2 font-semibold">Target</th>
-                  <th className="text-center px-3 py-2 font-semibold">YTD Status</th>
+                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <th className="text-left px-4 py-2.5 font-semibold">Indicator</th>
+                  <th className="text-center px-2 py-2.5 font-semibold">Category</th>
+                  <th className="text-right px-3 py-2.5 font-semibold">{settings.reportingMonth}</th>
+                  <th className="text-right px-3 py-2.5 font-semibold">YTD</th>
+                  <th className="text-right px-3 py-2.5 font-semibold">Target</th>
+                  <th className="text-center px-4 py-2.5 font-semibold">YTD Status</th>
                 </tr>
               </thead>
               <tbody>
                 {ytdSummaryRows.map((row) => (
-                  <tr key={row.name} className="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                    <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">{row.name}</td>
-                    <td className="px-2 py-2 text-center text-slate-600 dark:text-slate-400">{row.cat}</td>
-                    <td className="px-3 py-2 text-right font-mono-num">{row.mVal}</td>
-                    <td className="px-3 py-2 text-right font-mono-num font-semibold">{row.yVal}</td>
-                    <td className="px-3 py-2 text-right font-mono-num text-slate-600 dark:text-slate-400">{row.tgtStr}</td>
-                    <td className="px-2 py-1">
-                      <StatusBox status={row.status} />
+                  <tr key={row.name} className="border-b border-slate-100 hover:bg-slate-50/70">
+                    <td className="px-4 py-2.5 font-medium text-slate-900">{row.name}</td>
+                    <td className="px-2 py-2.5 text-center text-slate-500">{row.cat}</td>
+                    <td className="px-3 py-2.5 text-right font-mono-num">{row.mVal}</td>
+                    <td className="px-3 py-2.5 text-right font-mono-num font-semibold text-[#1F2A44]">{row.yVal}</td>
+                    <td className="px-3 py-2.5 text-right font-mono-num text-slate-500">{row.tgtStr}</td>
+                    <td className="px-4 py-2 text-center">
+                      <SemanticStatusTag status={row.status} />
                     </td>
                   </tr>
                 ))}
@@ -687,25 +705,25 @@ export function ExecutiveDashboardView({
           </div>
         </div>
 
-        <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900 flex flex-col justify-between">
+        <div className="border border-slate-200 bg-white rounded-xl overflow-hidden flex flex-col justify-between">
           <div>
-            <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold">
-              AUDIT &amp; INSPECTION FINDINGS BY RISK LEVEL (YTD)
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+              <h3 className="text-sm font-bold text-[#1F2A44]">Audit &amp; Inspection Findings by Risk Level (YTD)</h3>
             </div>
 
             {/* Mobile Cards */}
-            <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="md:hidden divide-y divide-slate-100">
               {snapshot.auditFindingsByRisk.map((r) => {
                 const pct = r.raised > 0 ? (r.closed / r.raised) * 100 : 100;
                 return (
-                  <div key={r.riskLevel} className="p-3 flex items-center justify-between gap-3 text-xs">
+                  <div key={r.riskLevel} className="p-4 flex items-center justify-between gap-3 text-xs">
                     <div>
-                      <div className="font-semibold text-slate-900 dark:text-white">{r.riskLevel} Risk</div>
-                      <div className="text-[11px] font-mono-num text-slate-600 dark:text-slate-400">
+                      <div className="font-semibold text-[#1F2A44]">{r.riskLevel} Risk</div>
+                      <div className="text-[11px] font-mono-num text-slate-500 mt-0.5">
                         Raised: {r.raised} · Closed: {r.closed}
                       </div>
                     </div>
-                    <div className="font-mono-num font-bold text-sm text-[var(--brand-primary)] dark:text-blue-400">
+                    <div className="font-mono-num font-bold text-sm text-[#1F2A44]">
                       {pct.toFixed(1)}%
                     </div>
                   </div>
@@ -717,33 +735,33 @@ export function ExecutiveDashboardView({
             <div className="hidden md:block overflow-x-auto clean-scroll">
               <table className="w-full text-xs border-collapse">
                 <thead>
-                  <tr className="bg-[var(--brand-primary)] text-white border-b border-slate-700">
-                    <th className="text-left px-3 py-2 font-semibold">Risk Level</th>
-                    <th className="text-right px-3 py-2 font-semibold">Findings Raised</th>
-                    <th className="text-right px-3 py-2 font-semibold">Findings Closed</th>
-                    <th className="text-right px-3 py-2 font-semibold">Closure %</th>
+                  <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <th className="text-left px-4 py-2.5 font-semibold">Risk Level</th>
+                    <th className="text-right px-3 py-2.5 font-semibold">Findings Raised</th>
+                    <th className="text-right px-3 py-2.5 font-semibold">Findings Closed</th>
+                    <th className="text-right px-4 py-2.5 font-semibold">Closure %</th>
                   </tr>
                 </thead>
                 <tbody>
                   {snapshot.auditFindingsByRisk.map((r) => {
                     const pct = r.raised > 0 ? (r.closed / r.raised) * 100 : 100;
                     return (
-                      <tr key={r.riskLevel} className="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                        <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">{r.riskLevel}</td>
-                        <td className="px-3 py-2 text-right font-mono-num">{r.raised}</td>
-                        <td className="px-3 py-2 text-right font-mono-num">{r.closed}</td>
-                        <td className="px-3 py-2 text-right font-mono-num font-semibold">
+                      <tr key={r.riskLevel} className="border-b border-slate-100 hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5 font-medium text-slate-900">{r.riskLevel}</td>
+                        <td className="px-3 py-2.5 text-right font-mono-num">{r.raised}</td>
+                        <td className="px-3 py-2.5 text-right font-mono-num">{r.closed}</td>
+                        <td className="px-4 py-2.5 text-right font-mono-num font-semibold text-[#1F2A44]">
                           {pct.toFixed(1)}%
                         </td>
                       </tr>
                     );
                   })}
-                  <tr className="bg-[var(--surface-muted)] dark:bg-slate-800 font-semibold border-t border-slate-300 dark:border-slate-700">
-                    <td className="px-3 py-2">YTD Incident Breakdown Reconciliation</td>
-                    <td className="px-3 py-2 text-right font-mono-num" colSpan={2}>
+                  <tr className="bg-slate-50/80 font-semibold border-t border-slate-200">
+                    <td className="px-4 py-2.5 text-[#1F2A44]">YTD Incident Reconciliation</td>
+                    <td className="px-3 py-2.5 text-right font-mono-num text-slate-600" colSpan={2}>
                       Dept Sum ({snapshot.incidentsByDept.reduce((s, d) => s + d.count, 0)}) vs Register
                     </td>
-                    <td className="px-3 py-2 text-right font-mono-num">
+                    <td className="px-4 py-2.5 text-right font-mono-num text-[#1F2A44]">
                       {snapshot.incidentsByDept.reduce((s, d) => s + d.count, 0)}
                     </td>
                   </tr>
@@ -752,9 +770,9 @@ export function ExecutiveDashboardView({
             </div>
           </div>
 
-          <div className="px-4 py-3 border-t border-[var(--border-color)] text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap justify-between gap-2">
-            <span>Latest Data Date: {snapshot.latestDataDate}</span>
-            <span>Prepared by: {settings.preparedBy}</span>
+          <div className="px-5 py-3 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap justify-between gap-2 bg-slate-50/50">
+            <span>Latest Data Date: <strong className="font-mono-num text-slate-700">{snapshot.latestDataDate}</strong></span>
+            <span>Prepared by: <strong className="text-slate-700">{settings.preparedBy}</strong></span>
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  ImageOff,
   ImagePlus,
   Send,
   Trash2,
@@ -52,7 +53,6 @@ async function compressImageToDataUrl(
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        // Try JPEG 0.78 first; if file is PNG and already compact, keep JPEG for ExcelJS size safety
         let dataUrl = canvas.toDataURL('image/jpeg', 0.78);
         if (dataUrl.length > 650_000) {
           dataUrl = canvas.toDataURL('image/jpeg', 0.62);
@@ -63,6 +63,37 @@ async function compressImageToDataUrl(
     };
     reader.readAsDataURL(file);
   });
+}
+
+function SafeImage({
+  src,
+  alt,
+  className,
+}: {
+  src?: string;
+  alt: string;
+  className: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className={`${className} flex flex-col items-center justify-center bg-slate-100 text-slate-400 gap-1.5`}>
+        <ImageOff className="w-6 h-6" />
+        <span className="text-[11px] font-medium">Image preview unavailable</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
 }
 
 export function PicturesView({
@@ -120,7 +151,6 @@ export function PicturesView({
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [lightboxPic, setLightboxPic] = useState<StagedPicture | ApprovedPicture | null>(null);
 
-  // Admin inline metadata editor
   const [editingPicId, setEditingPicId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editCategory, setEditCategory] = useState<PictureCategory>('Hazard Reporting');
@@ -214,30 +244,31 @@ export function PicturesView({
     return approvedPictures.filter((p) => p.category === categoryFilter);
   }, [approvedPictures, categoryFilter]);
 
+  const inputCls =
+    'w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-slate-50 text-slate-900 focus:bg-white focus:border-[#1F2A44] focus:outline-none transition-colors';
+
   return (
-    <div className="space-y-5">
-      {/* Header Strip */}
-      <div className="bg-[#1F2A44] text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-[#1F2A44]">
+    <div className="space-y-6">
+      {/* Clean Light Header */}
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold tracking-wide uppercase">
+          <h1 className="text-lg sm:text-xl font-bold text-[#1F2A44]">
             Hazard Reporting &amp; Safety Evidence Pictures
-          </h2>
-          <p className="text-xs text-slate-300 mt-0.5">
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             {isAdmin
               ? 'Approved photos embed automatically into the Hazard_Pictures worksheet of the downloaded Excel workbook.'
-              : 'Photos you upload stay in your browser session draft until you submit them for Admin approval & merge.'}
+              : 'Uploaded photos stay in your session draft until you submit them for Admin approval & merge.'}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-mono-num bg-white/10 px-2.5 py-1 border border-white/20">
-            {approvedPictures.length} Approved in Excel
-          </span>
+        <div className="text-xs font-mono-num text-slate-600 shrink-0">
+          <strong className="text-[#1F2A44]">{approvedPictures.length}</strong> Approved in Excel
         </div>
-      </div>
+      </section>
 
       {/* Upload Form Card */}
-      <section className="bg-white border border-slate-300 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2 text-sm font-bold text-[#1F2A44]">
             <Camera className="w-4 h-4" />
             <span>
@@ -249,36 +280,36 @@ export function PicturesView({
               type="button"
               onClick={onSubmitForApproval}
               disabled={submittingMerge}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#2E7D32] text-white hover:bg-[#256628] disabled:opacity-60 min-h-[36px]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16A34A] text-white hover:bg-[#15803D] disabled:opacity-60 min-h-[38px]"
             >
               <Send className="w-3.5 h-3.5" />
               <span>
                 {submittingMerge
                   ? 'Submitting...'
-                  : `Submit Draft for Approval (${stagedTotalCount} items)`}
+                  : `Submit Draft (${stagedTotalCount})`}
               </span>
             </button>
           )}
         </div>
 
         {errorMsg && (
-          <div className="border border-[#C62828] bg-[#FDECEA] text-[#C62828] px-3 py-2 text-xs font-medium">
+          <div className="rounded-lg border border-red-200 bg-red-50 text-[#DC2626] px-3.5 py-2.5 text-xs font-medium">
             {errorMsg}
           </div>
         )}
 
-        <form onSubmit={handleSavePhoto} className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <form onSubmit={handleSavePhoto} className="grid grid-cols-1 md:grid-cols-12 gap-5">
           <div className="md:col-span-5 flex flex-col gap-2">
             <label className="text-xs font-semibold text-slate-700">
               Select Photo (JPEG / PNG / WebP)
             </label>
-            <div className="border-2 border-dashed border-slate-300 bg-[#F4F6F9] p-3 flex flex-col items-center justify-center min-h-[180px] text-center">
+            <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 flex flex-col items-center justify-center min-h-[200px] text-center">
               {previewDataUrl ? (
-                <div className="w-full space-y-2">
-                  <img
+                <div className="w-full space-y-2.5">
+                  <SafeImage
                     src={previewDataUrl}
                     alt="Preview"
-                    className="w-full max-h-[160px] object-contain mx-auto border border-slate-300 bg-white"
+                    className="w-full max-h-[170px] object-contain mx-auto rounded-lg border border-slate-200 bg-white"
                   />
                   <button
                     type="button"
@@ -286,19 +317,19 @@ export function PicturesView({
                       setPreviewDataUrl('');
                       if (fileInputRef.current) fileInputRef.current.value = '';
                     }}
-                    className="text-xs font-semibold text-[#C62828] hover:underline"
+                    className="text-xs font-semibold text-[#DC2626] hover:underline"
                   >
                     Remove Selected Image
                   </button>
                 </div>
               ) : (
-                <label className="cursor-pointer flex flex-col items-center gap-2 py-4 px-2 w-full">
+                <label className="cursor-pointer flex flex-col items-center gap-2 py-5 px-3 w-full">
                   <ImagePlus className="w-7 h-7 text-[#1F2A44]" />
                   <span className="text-xs font-semibold text-[#1F2A44]">
-                    Tap or click to choose hazard / inspection photo
+                    Tap or click to choose hazard photo
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    Automatically resized for fast upload &amp; Excel embedding
+                    Resized automatically for fast upload &amp; Excel embedding
                   </span>
                   <input
                     ref={fileInputRef}
@@ -312,9 +343,9 @@ export function PicturesView({
             </div>
           </div>
 
-          <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
+          <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5 content-start">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Photo Title / Hazard Caption *
               </label>
               <input
@@ -322,17 +353,17 @@ export function PicturesView({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Blocked fire exit near Line 2 Packaging"
-                className="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-[#F2F4F7] focus:bg-white focus:border-[#1F2A44] focus:outline-none"
+                className={inputCls}
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as PictureCategory)}
-                className="w-full border border-slate-300 px-2.5 py-2 text-xs sm:text-sm bg-white focus:border-[#1F2A44] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:border-[#1F2A44] focus:outline-none"
               >
                 {PICTURE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -343,11 +374,11 @@ export function PicturesView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Department</label>
               <select
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                className="w-full border border-slate-300 px-2.5 py-2 text-xs sm:text-sm bg-white focus:border-[#1F2A44] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:border-[#1F2A44] focus:outline-none"
               >
                 {depts.map((d) => (
                   <option key={d} value={d}>
@@ -358,7 +389,7 @@ export function PicturesView({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Linked Reference (Incident ID / CAPA ID / Area)
               </label>
               <input
@@ -367,7 +398,7 @@ export function PicturesView({
                 value={linkedRef}
                 onChange={(e) => setLinkedRef(e.target.value)}
                 placeholder="e.g. INC-2026-014 or CAPA-2026-009"
-                className="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-[#F2F4F7] focus:bg-white focus:border-[#1F2A44] focus:outline-none"
+                className={inputCls}
               />
               <datalist id="pic-ref-suggestions">
                 {refSuggestions.map((r) => (
@@ -377,28 +408,28 @@ export function PicturesView({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Field Observations / Corrective Notes
               </label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Describe hazard severity, immediate containment taken, or required action..."
-                className="w-full border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-[#F2F4F7] focus:bg-white focus:border-[#1F2A44] focus:outline-none"
+                placeholder="Describe hazard severity, containment taken, or required action..."
+                className={inputCls}
               />
             </div>
 
-            <div className="sm:col-span-2 flex justify-end">
+            <div className="sm:col-span-2 flex justify-end pt-1">
               <button
                 type="submit"
                 disabled={uploading}
-                className="w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#1F2A44] hover:bg-[#2C3A5C] transition-colors min-h-[44px] disabled:opacity-60"
+                className="w-full sm:w-auto rounded-lg px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#1F2A44] hover:bg-[#2A385B] transition-colors min-h-[44px] disabled:opacity-60"
               >
                 {uploading
                   ? 'Saving...'
                   : isAdmin
-                  ? 'Publish Directly to Approved Excel Pictures'
+                  ? 'Publish to Approved Pictures'
                   : 'Save Photo to Session Draft'}
               </button>
             </div>
@@ -408,58 +439,58 @@ export function PicturesView({
 
       {/* Standard User Session-Staged Pictures */}
       {!isAdmin && stagedPictures.length > 0 && (
-        <section className="bg-white border-2 border-[#F9A825] p-4 sm:p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+        <section className="bg-amber-50/40 border border-amber-200 rounded-xl p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-200/70 pb-3">
             <div className="flex items-center gap-2 text-sm font-bold text-[#1F2A44]">
-              <Clock className="w-4 h-4 text-[#F9A825]" />
+              <Clock className="w-4 h-4 text-[#D97706]" />
               <span>Your Session Draft Pictures ({stagedPictures.length})</span>
             </div>
             <button
               type="button"
               onClick={onSubmitForApproval}
               disabled={submittingMerge}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#1F2A44] text-white hover:bg-[#2C3A5C] min-h-[40px]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold bg-[#1F2A44] text-white hover:bg-[#2A385B] min-h-[40px]"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Submit Drafts to Admin for Merge</span>
+              <span>Submit Drafts to Admin</span>
             </button>
           </div>
           <p className="text-xs text-slate-600">
-            Stored in browser <span className="font-mono-num font-semibold">sessionStorage</span>. Submit for Admin approval to merge into the master database and Excel workbook.
+            Stored in browser <span className="font-mono-num font-semibold">sessionStorage</span> until submitted and approved by Admin.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {stagedPictures.map((pic) => (
               <div
                 key={pic.id}
-                className="border border-slate-300 bg-[#F4F6F9] flex flex-col justify-between"
+                className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between"
               >
                 <button
                   type="button"
                   onClick={() => setLightboxPic(pic)}
-                  className="block w-full bg-white border-b border-slate-200"
+                  className="block w-full bg-slate-50 border-b border-slate-100"
                 >
-                  <img
+                  <SafeImage
                     src={pic.dataUrl}
                     alt={pic.title}
                     className="w-full h-44 object-cover"
                   />
                 </button>
-                <div className="p-3 space-y-1.5 text-xs">
+                <div className="p-3.5 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-[#1F2A44] truncate">{pic.title}</span>
-                    <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#F9A825] text-black shrink-0">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-[#D97706] border border-amber-200 shrink-0">
                       Session Draft
                     </span>
                   </div>
-                  <div className="text-slate-600">
-                    {pic.category} · {pic.department} · Ref: {pic.linkedRef || '-'}
+                  <div className="text-slate-500">
+                    {pic.category} · {pic.department} · Ref {pic.linkedRef || '-'}
                   </div>
                   {pic.notes && <p className="text-slate-700 line-clamp-2">{pic.notes}</p>}
-                  <div className="pt-2 border-t border-slate-200 flex justify-end">
+                  <div className="pt-2 border-t border-slate-100 flex justify-end">
                     <button
                       type="button"
                       onClick={() => onRemoveStagedPicture(pic.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#C62828] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#DC2626] hover:underline py-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Remove Draft</span>
@@ -473,21 +504,21 @@ export function PicturesView({
       )}
 
       {/* Approved Master Pictures Gallery */}
-      <section className="bg-white border border-slate-300 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2 text-sm font-bold text-[#1F2A44]">
-            <CheckCircle2 className="w-4 h-4 text-[#2E7D32]" />
+            <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
             <span>Approved Evidence Gallery ({filteredApproved.length})</span>
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="pic-filter-cat" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="pic-filter-cat" className="text-xs font-semibold text-slate-500">
               Filter:
             </label>
             <select
               id="pic-filter-cat"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:border-[#1F2A44] focus:outline-none"
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white focus:border-[#1F2A44] focus:outline-none min-h-[36px]"
             >
               <option value="All">All Categories</option>
               {PICTURE_CATEGORIES.map((c) => (
@@ -500,7 +531,7 @@ export function PicturesView({
         </div>
 
         {filteredApproved.length === 0 ? (
-          <div className="py-10 text-center text-xs text-slate-500 border border-dashed border-slate-300 bg-[#F4F6F9]">
+          <div className="py-12 text-center text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 bg-slate-50/50">
             No approved pictures yet. Upload hazard or inspection evidence above and submit for Admin approval.
           </div>
         ) : (
@@ -511,14 +542,14 @@ export function PicturesView({
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, delay: Math.min(idx * 0.03, 0.2) }}
-                className="border border-slate-300 bg-white flex flex-col justify-between"
+                className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between hover:border-slate-300 transition-colors"
               >
                 <button
                   type="button"
                   onClick={() => setLightboxPic(pic)}
-                  className="block w-full bg-[#F4F6F9] border-b border-slate-200"
+                  className="block w-full bg-slate-50 border-b border-slate-100"
                 >
-                  <img
+                  <SafeImage
                     src={pic.dataUrl || pic.blobUrl}
                     alt={pic.title}
                     className="w-full h-48 object-cover"
@@ -526,19 +557,19 @@ export function PicturesView({
                 </button>
 
                 {editingPicId === pic.id && isAdmin ? (
-                  <div className="p-3 space-y-2 text-xs bg-[#F4F6F9]">
+                  <div className="p-4 space-y-2.5 text-xs bg-slate-50">
                     <input
                       type="text"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
-                      className="w-full border border-slate-300 px-2 py-1.5 bg-white"
+                      className="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white"
                       placeholder="Title"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <select
                         value={editCategory}
                         onChange={(e) => setEditCategory(e.target.value as PictureCategory)}
-                        className="border border-slate-300 px-2 py-1.5 bg-white"
+                        className="rounded-lg border border-slate-300 px-2 py-2 bg-white"
                       >
                         {PICTURE_CATEGORIES.map((c) => (
                           <option key={c} value={c}>
@@ -549,7 +580,7 @@ export function PicturesView({
                       <select
                         value={editDepartment}
                         onChange={(e) => setEditDepartment(e.target.value)}
-                        className="border border-slate-300 px-2 py-1.5 bg-white"
+                        className="rounded-lg border border-slate-300 px-2 py-2 bg-white"
                       >
                         {depts.map((d) => (
                           <option key={d} value={d}>
@@ -562,61 +593,58 @@ export function PicturesView({
                       type="text"
                       value={editLinkedRef}
                       onChange={(e) => setEditLinkedRef(e.target.value)}
-                      className="w-full border border-slate-300 px-2 py-1.5 bg-white"
+                      className="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white"
                       placeholder="Linked Ref"
                     />
                     <textarea
                       rows={2}
                       value={editNotes}
                       onChange={(e) => setEditNotes(e.target.value)}
-                      className="w-full border border-slate-300 px-2 py-1.5 bg-white"
+                      className="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white"
                       placeholder="Notes"
                     />
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => setEditingPicId(null)}
-                        className="px-2.5 py-1 border border-slate-300 bg-white font-semibold"
+                        className="rounded-lg px-3 py-1.5 border border-slate-300 bg-white font-semibold"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={() => saveEditApproved(pic.id)}
-                        className="px-2.5 py-1 bg-[#1F2A44] text-white font-semibold"
+                        className="rounded-lg px-3 py-1.5 bg-[#1F2A44] text-white font-semibold"
                       >
                         Save
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3.5 space-y-2 text-xs flex-1 flex flex-col justify-between">
+                  <div className="p-4 space-y-2 text-xs flex-1 flex flex-col justify-between">
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-bold text-[#1F2A44] leading-snug">{pic.title}</h3>
-                        <span className="font-mono-num text-[10px] px-1.5 py-0.5 bg-[#2E7D32] text-white shrink-0">
-                          Excel Ready
-                        </span>
+                        <h3 className="font-bold text-[#1F2A44] leading-snug text-sm">{pic.title}</h3>
                       </div>
                       <div className="text-slate-600">
                         <span className="font-semibold">{pic.category}</span> · {pic.department}
                       </div>
-                      <div className="text-slate-500 font-mono-num text-[11px]">
-                        {pic.id} · Ref: {pic.linkedRef || '-'}
+                      <div className="text-slate-400 font-mono-num text-[11px]">
+                        {pic.id} · Ref {pic.linkedRef || '-'} · Excel Ready
                       </div>
-                      {pic.notes && <p className="text-slate-700 leading-relaxed">{pic.notes}</p>}
+                      {pic.notes && <p className="text-slate-700 leading-relaxed pt-1">{pic.notes}</p>}
                     </div>
 
-                    <div className="pt-2.5 mt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
                       <span className="truncate">
                         By {pic.uploadedByName} · {(pic.approvedAt || pic.createdAt).slice(0, 10)}
                       </span>
                       {isAdmin && (
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-3 shrink-0">
                           <button
                             type="button"
                             onClick={() => startEditApproved(pic)}
-                            className="inline-flex items-center gap-1 text-[#1F2A44] font-semibold hover:underline"
+                            className="inline-flex items-center gap-1 text-[#1F2A44] font-semibold hover:underline py-1"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>Edit</span>
@@ -624,7 +652,7 @@ export function PicturesView({
                           <button
                             type="button"
                             onClick={() => onAdminDeletePicture(pic.id)}
-                            className="inline-flex items-center gap-1 text-[#C62828] font-semibold hover:underline"
+                            className="inline-flex items-center gap-1 text-[#DC2626] font-semibold hover:underline py-1"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Delete</span>
@@ -645,36 +673,36 @@ export function PicturesView({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setLightboxPic(null)}
         >
           <div
-            className="bg-white border border-slate-300 max-w-2xl w-full p-4 space-y-3"
+            className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-2">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <div className="text-sm font-bold text-[#1F2A44]">{lightboxPic.title}</div>
-                <div className="text-xs text-slate-600">
-                  {lightboxPic.category} · {lightboxPic.department} · Ref: {lightboxPic.linkedRef || '-'}
+                <div className="text-base font-bold text-[#1F2A44]">{lightboxPic.title}</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  {lightboxPic.category} · {lightboxPic.department} · Ref {lightboxPic.linkedRef || '-'}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setLightboxPic(null)}
                 aria-label="Close image preview"
-                className="p-1.5 border border-slate-300 text-slate-700 hover:bg-slate-100"
+                className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <img
-              src={lightboxPic.dataUrl}
+            <SafeImage
+              src={lightboxPic.dataUrl || ('blobUrl' in lightboxPic ? lightboxPic.blobUrl : undefined)}
               alt={lightboxPic.title}
-              className="w-full max-h-[65vh] object-contain bg-[#F4F6F9] border border-slate-200"
+              className="w-full max-h-[65vh] object-contain rounded-xl bg-slate-50 border border-slate-200"
             />
             {lightboxPic.notes && (
-              <p className="text-xs text-slate-700 bg-[#F4F6F9] p-2.5 border border-slate-200">
+              <p className="text-xs text-slate-700 bg-slate-50 rounded-lg p-3 border border-slate-200">
                 {lightboxPic.notes}
               </p>
             )}

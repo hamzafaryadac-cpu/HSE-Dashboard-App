@@ -9,6 +9,7 @@ import {
   LogOut,
   Send,
   ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
   TableProperties,
 } from 'lucide-react';
@@ -609,10 +610,10 @@ export default function App() {
     label: string;
     badge?: number;
   }[] = [
-    { id: 'dashboard', label: dashboardTitle },
+    { id: 'dashboard', label: 'Overview' },
     { id: 'capa', label: 'CAPA' },
     { id: 'summary', label: 'KPIs' },
-    { id: 'data', label: 'Data' },
+    { id: 'data', label: 'Registers' },
     { id: 'pictures', label: 'Pictures', badge: approvedPictures.length || undefined },
     {
       id: 'approvals',
@@ -628,7 +629,7 @@ export default function App() {
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
   }[] = [
-    { id: 'dashboard', shortLabel: 'ITSWF', icon: LayoutDashboard },
+    { id: 'dashboard', shortLabel: 'Overview', icon: LayoutDashboard },
     { id: 'capa', shortLabel: 'CAPA', icon: ShieldAlert },
     { id: 'data', shortLabel: 'Data', icon: TableProperties },
     { id: 'pictures', shortLabel: 'Photos', icon: Camera },
@@ -644,19 +645,24 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col">
-        {/* Executive Navy Corporate Top Bar */}
-        <header className="bg-[#1F2A44] text-white border-b border-[#141C30] sticky top-0 z-20">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-3">
+      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+        {/* Crisp Light Architectural Header with Executive Navy Brand Ink */}
+        <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-20">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
-              className="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 text-left"
+              className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left group"
             >
-              {dashboardTitle}
+              <span className="w-7 h-7 rounded-lg bg-[#1F2A44] text-white inline-flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </span>
+              <span className="text-sm sm:text-base font-bold tracking-tight text-[#1F2A44]">
+                {dashboardTitle}
+              </span>
             </button>
 
-            <nav aria-label="Primary sections" className="hidden md:flex items-center gap-5 text-sm font-medium">
+            <nav aria-label="Primary sections" className="hidden lg:flex items-center gap-6 text-sm">
               {desktopNavItems.map((item) => {
                 const isActive = activeView === item.id;
                 return (
@@ -664,17 +670,19 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => navigateTo(item.id)}
-                    className={`relative whitespace-nowrap shrink-0 py-2 inline-flex items-center gap-1.5 transition-colors ${
-                      isActive ? 'text-white font-semibold' : 'text-slate-300 hover:text-white'
+                    className={`relative whitespace-nowrap shrink-0 py-4 inline-flex items-center gap-1.5 transition-colors ${
+                      isActive
+                        ? 'text-[#1F2A44] font-semibold'
+                        : 'text-slate-500 hover:text-[#1F2A44] font-medium'
                     }`}
                   >
                     <span>{item.label}</span>
                     {item.badge !== undefined && item.badge > 0 && (
                       <span
-                        className={`px-1.5 py-0.5 text-[10px] font-mono-num leading-none font-bold ${
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono-num leading-none font-bold ${
                           item.id === 'approvals'
-                            ? 'bg-[#C62828] text-white'
-                            : 'bg-white/20 text-white'
+                            ? 'bg-[#DC2626] text-white'
+                            : 'bg-slate-100 text-[#1F2A44]'
                         }`}
                       >
                         {item.badge}
@@ -684,7 +692,7 @@ export default function App() {
                       <motion.span
                         layoutId="desktop-nav-underline"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute left-0 right-0 bottom-0 h-0.5 bg-white"
+                        className="absolute left-0 right-0 bottom-0 h-0.5 bg-[#1F2A44]"
                       />
                     )}
                   </button>
@@ -693,13 +701,15 @@ export default function App() {
             </nav>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* Mobile quick access for KPIs & Settings so bottom nav stays clean 5 items */}
+              {/* Compact Tablet/Mobile quick actions for KPIs & Settings */}
               <button
                 type="button"
                 onClick={() => navigateTo('summary')}
                 aria-label="KPI Summary"
-                className={`md:hidden p-2 border border-white/25 ${
-                  activeView === 'summary' ? 'bg-white text-[#1F2A44]' : 'text-white'
+                className={`lg:hidden p-2 rounded-lg border transition-colors ${
+                  activeView === 'summary'
+                    ? 'bg-[#1F2A44] text-white border-[#1F2A44]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:text-[#1F2A44]'
                 }`}
               >
                 <BarChart3 className="w-4 h-4" />
@@ -708,8 +718,10 @@ export default function App() {
                 type="button"
                 onClick={() => navigateTo('settings')}
                 aria-label="Settings and Guide"
-                className={`md:hidden p-2 border border-white/25 ${
-                  activeView === 'settings' ? 'bg-white text-[#1F2A44]' : 'text-white'
+                className={`lg:hidden p-2 rounded-lg border transition-colors ${
+                  activeView === 'settings'
+                    ? 'bg-[#1F2A44] text-white border-[#1F2A44]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:text-[#1F2A44]'
                 }`}
               >
                 <SlidersHorizontal className="w-4 h-4" />
@@ -720,7 +732,7 @@ export default function App() {
                   type="button"
                   onClick={handleDownloadXlsx}
                   disabled={downloading}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold bg-white text-[#1F2A44] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 min-h-[36px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#1F2A44] text-white hover:bg-[#2A385B] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 min-h-[36px]"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{downloading ? 'Building...' : 'Download .xlsx'}</span>
@@ -730,7 +742,7 @@ export default function App() {
                   type="button"
                   onClick={handleSubmitForApproval}
                   disabled={submittingMerge}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#2E7D32] text-white hover:bg-[#256628] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 min-h-[36px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16A34A] text-white hover:bg-[#15803D] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 min-h-[36px]"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{submittingMerge ? 'Sending...' : `Submit (${stagedTotalCount})`}</span>
@@ -739,7 +751,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateTo('approvals')}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-white/30 text-white hover:bg-white/10 min-h-[36px]"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-[#1F2A44] hover:bg-slate-50 whitespace-nowrap shrink-0 min-h-[36px]"
                 >
                   <Bell className="w-3.5 h-3.5" />
                   <span>Track Submissions</span>
@@ -752,16 +764,16 @@ export default function App() {
         {/* Main Content */}
         <main
           ref={mainContentRef}
-          className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 pb-24 md:pb-8 space-y-5"
+          className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 pb-24 lg:pb-10 space-y-6"
         >
-          {/* Workspace Utility Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slate-600 border-b border-slate-300 pb-3">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-semibold text-[#1F2A44]">{exportFileName}</span>
+          {/* Unboxed Typographic Context Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 border-b border-slate-200 pb-3">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="font-semibold text-[#1F2A44]">{VIEW_LABELS[activeView]}</span>
               <span aria-hidden="true">·</span>
-              <span>12 Worksheets</span>
+              <span className="font-mono-num">{exportFileName}</span>
               <span aria-hidden="true">·</span>
-              <span>{approvedPictures.length} Approved Photos</span>
+              <span>{approvedPictures.length} Photos</span>
               <span aria-hidden="true">·</span>
               <span>{sparklineCount} Sparklines</span>
               {isAdmin && unseenPendingCount > 0 && (
@@ -770,30 +782,31 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('approvals')}
-                    className="font-semibold text-[#C62828] hover:underline"
+                    className="font-semibold text-[#DC2626] hover:underline"
                   >
-                    {unseenPendingCount} Unseen Approval Request{unseenPendingCount === 1 ? '' : 's'}
+                    {unseenPendingCount} Unseen Request{unseenPendingCount === 1 ? '' : 's'}
                   </button>
                 </>
               )}
               {verification && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono-num text-[#2E7D32] font-semibold">
+                  <span className="font-mono-num text-[#16A34A] font-semibold">
                     {verification.totalFormulasEvaluated} Formulas OK
                   </span>
                 </>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
-              <span className="px-2 py-0.5 text-[11px] font-semibold bg-[#EEF2F7] text-[#1F2A44] border border-slate-300">
-                {authSession.user.name} ({authSession.user.role.toUpperCase()})
+            <div className="flex items-center justify-between sm:justify-end gap-3">
+              <span className="text-xs text-slate-600">
+                <strong className="text-[#1F2A44] font-semibold">{authSession.user.name}</strong> ·{' '}
+                <span className="uppercase font-mono-num text-[11px]">{authSession.user.role}</span>
               </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-[#1F2A44] whitespace-nowrap transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
@@ -802,18 +815,18 @@ export default function App() {
           </div>
 
           {bannerError && (
-            <div className="border border-[#C62828] bg-[#FDECEA] text-[#C62828] px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2">
+            <div className="rounded-xl border border-red-200 bg-red-50 text-[#DC2626] px-4 py-3 text-xs font-medium flex items-center justify-between gap-2">
               <span>{bannerError}</span>
-              <button type="button" onClick={() => setBannerError(null)} className="font-bold underline">
+              <button type="button" onClick={() => setBannerError(null)} className="font-semibold hover:underline">
                 Dismiss
               </button>
             </div>
           )}
 
           {bannerNotice && (
-            <div className="border border-[#2E7D32] bg-[#E8F5E9] text-[#2E7D32] px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 text-[#16A34A] px-4 py-3 text-xs font-medium flex items-center justify-between gap-2">
               <span>{bannerNotice}</span>
-              <button type="button" onClick={() => setBannerNotice(null)} className="font-bold underline">
+              <button type="button" onClick={() => setBannerNotice(null)} className="font-semibold hover:underline">
                 Dismiss
               </button>
             </div>
@@ -902,23 +915,23 @@ export default function App() {
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-slate-300 bg-white py-3 px-4 sm:px-6 pb-20 md:pb-3 text-xs text-slate-500">
-          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <footer className="border-t border-slate-200 bg-white py-3.5 px-4 sm:px-6 pb-20 lg:pb-3.5 text-xs text-slate-500">
+          <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2">
             <span>
               {dashboardTitle} · {masterDataset.settings.companyName} · {masterDataset.settings.siteName}
             </span>
             <span>
               {isAdmin
-                ? 'Admin Access: Master CRUD, Approvals & Merged .xlsx Export Enabled'
-                : 'Team Access: Session Staging, Hazard Pictures & Submission Read-Receipt Tracking'}
+                ? 'Admin Access: Master CRUD, Approvals & Merged .xlsx Export'
+                : 'Team Access: Session Staging, Hazard Photos & Read-Receipt Tracking'}
             </span>
           </div>
         </footer>
 
-        {/* Thumb-Friendly Mobile Bottom Navigation Bar */}
+        {/* Thumb-Friendly Mobile Bottom Navigation Bar (56px height) */}
         <nav
           aria-label="Mobile sections"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white/95 backdrop-blur-md border-t border-slate-300 grid grid-cols-5"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5"
         >
           {mobileBottomNav.map((item) => {
             const Icon = item.icon;
@@ -942,7 +955,7 @@ export default function App() {
                 <div className="relative">
                   <Icon className="w-4 h-4 shrink-0" />
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 px-1 text-[9px] font-mono-num bg-[#C62828] text-white leading-tight">
+                    <span className="absolute -top-1.5 -right-2.5 px-1 rounded-full text-[9px] font-mono-num bg-[#DC2626] text-white leading-tight">
                       {item.badge}
                     </span>
                   )}

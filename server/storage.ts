@@ -5,16 +5,16 @@ import path from 'path';
 import { del, list, put } from '@vercel/blob';
 import {
   DEFAULT_SETTINGS,
-  WorkbookDataset,
+  type WorkbookDataset,
   createSampleDataset,
-} from '../src/data/hseSampleData';
+} from '../src/data/hseSampleData.ts';
 import type {
   ActivityLogEntry,
   ApprovedPicture,
   MergeSubmission,
   PublicUser,
   UserRole,
-} from '../src/types/collaboration';
+} from '../src/types/collaboration.ts';
 
 export interface StoredUserRecord {
   id: string;

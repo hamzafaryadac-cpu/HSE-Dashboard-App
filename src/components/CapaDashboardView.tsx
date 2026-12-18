@@ -2,23 +2,12 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { CAPA_STATUSES, MONTHS, PRIORITIES, WorkbookDataset } from '../data/hseSampleData';
 import { DashboardSnapshot, KpiStatus, evaluateKpiStatus } from '../data/kpiCalculator';
+import { SemanticStatusTag } from './ExecutiveDashboardView';
 import {
   CorporateColumnChart,
   CorporateHorizontalBarChart,
   CorporateLineChart,
 } from './SvgCharts';
-
-function StatusBox({ status }: { status: KpiStatus }) {
-  const cls =
-    status === 'On Target'
-      ? 'bg-[#2E7D32] text-white'
-      : status === 'Warning'
-      ? 'bg-[#F9A825] text-black'
-      : status === 'Off Target'
-      ? 'bg-[#C62828] text-white'
-      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
-  return <div className={`px-2 py-1 text-center text-xs font-semibold ${cls}`}>{status}</div>;
-}
 
 export function CapaDashboardView({
   dataset,
@@ -48,72 +37,73 @@ export function CapaDashboardView({
     {
       title: 'Overdue CAPAs',
       val: String(current.capaOverdueCum),
-      target: 'Target: 0',
+      target: 'Target 0',
       status: evaluateKpiStatus(current.capaOverdueCum, 0, 'Lower is better', wp),
     },
     {
       title: 'Closure Rate %',
       val: `${(current.capaClosureRatePct * 100).toFixed(1)}%`,
-      target: `Target: ${(tgt.capaClosureRatePct * 100).toFixed(0)}%`,
+      target: `Target ${(tgt.capaClosureRatePct * 100).toFixed(0)}%`,
       status: evaluateKpiStatus(current.capaClosureRatePct, tgt.capaClosureRatePct, 'Higher is better', wp),
     },
     {
       title: 'On-Time Closure %',
       val: `${(current.capaOnTimeRatePct * 100).toFixed(1)}%`,
-      target: `Target: ${(tgt.capaOnTimeRatePct * 100).toFixed(0)}%`,
+      target: `Target ${(tgt.capaOnTimeRatePct * 100).toFixed(0)}%`,
       status: evaluateKpiStatus(current.capaOnTimeRatePct, tgt.capaOnTimeRatePct, 'Higher is better', wp),
     },
     {
       title: 'Avg Closure Days',
       val: current.avgClosureDays.toFixed(1),
-      target: `Target: ${tgt.avgClosureDays}`,
+      target: `Target ${tgt.avgClosureDays}`,
       status: evaluateKpiStatus(current.avgClosureDays, tgt.avgClosureDays, 'Lower is better', wp),
     },
     {
       title: 'Effectiveness Rate %',
       val: `${(current.capaEffectivenessPct * 100).toFixed(1)}%`,
-      target: `Target: ${(tgt.capaEffectivenessPct * 100).toFixed(0)}%`,
+      target: `Target ${(tgt.capaEffectivenessPct * 100).toFixed(0)}%`,
       status: evaluateKpiStatus(current.capaEffectivenessPct, tgt.capaEffectivenessPct, 'Higher is better', wp),
     },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-        <div className="bg-[var(--brand-primary)] text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-lg font-bold tracking-tight">CAPA Performance &amp; Action Tracking Dashboard</h1>
-            <p className="text-xs text-slate-200 mt-0.5">
-              {settings.companyName} · Active Month: {settings.reportingMonth} {settings.reportingYear} · As-Of: {snapshot.asOfDate}
-            </p>
-          </div>
-          <div className="text-xs text-slate-200 font-mono-num">
-            Reconciliation: Open ({current.capaOpenCum}) + Closed ({current.capaClosedCum}) = Total ({current.capaTotalCum})
-          </div>
+      {/* Light Executive CAPA Header */}
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#1F2A44] tracking-tight">
+            CAPA Performance &amp; Action Tracking
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            {settings.companyName} · Active Month: {settings.reportingMonth} {settings.reportingYear} · As-Of {snapshot.asOfDate}
+          </p>
         </div>
-      </div>
+        <div className="text-xs text-slate-600 font-mono-num">
+          Open (<strong className="text-[#1F2A44]">{current.capaOpenCum}</strong>) + Closed (
+          <strong className="text-[#16A34A]">{current.capaClosedCum}</strong>) = Total (
+          <strong className="text-[#1F2A44]">{current.capaTotalCum}</strong>)
+        </div>
+      </section>
 
-      {/* 8 CAPA KPI Cards — Single column mobile */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+      {/* 8 CAPA KPI Cards — Clean responsive grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {cards.map((c, idx) => (
           <motion.div
             key={c.title}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, delay: idx * 0.03 }}
-            className="border border-[var(--border-color)] bg-white dark:bg-slate-900 flex flex-col justify-between shadow-xs"
+            className="border border-slate-200 bg-white rounded-xl p-4 flex flex-col justify-between gap-3 hover:border-slate-300 transition-colors"
           >
-            <div className="bg-[var(--brand-primary)] text-white px-2 py-1.5 text-[11px] font-semibold text-center truncate">
-              {c.title}
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-slate-600">{c.title}</span>
+              <SemanticStatusTag status={c.status} />
             </div>
-            <div className="py-3 px-2 text-center text-xl font-bold text-[var(--brand-primary)] dark:text-white font-mono-num">
+            <div className="text-2xl font-bold text-[#1F2A44] font-mono-num">
               {c.val}
             </div>
-            <div className="px-2 py-1 text-center text-[11px] text-slate-600 dark:text-slate-400 bg-[var(--surface-muted)] dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 font-mono-num">
+            <div className="pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 font-mono-num">
               {c.target}
-            </div>
-            <div className="border-t border-slate-300 dark:border-slate-700">
-              <StatusBox status={c.status} />
             </div>
           </motion.div>
         ))}
@@ -128,7 +118,7 @@ export function CapaDashboardView({
           yLabel="CAPAs"
           stacked
           series={[
-            { name: 'Closed', values: monthly.map((m) => m.capaClosedCum), color: 'var(--brand-primary)' },
+            { name: 'Closed', values: monthly.map((m) => m.capaClosedCum), color: '#1F2A44' },
             { name: 'Active (Open)', values: monthly.map((m) => m.capaOpenCum), color: '#94A3B8' },
           ]}
         />
@@ -138,7 +128,7 @@ export function CapaDashboardView({
           categories={capaAgingBuckets.map((b) => b.bucket)}
           yLabel="Count"
           series={[
-            { name: 'Active CAPAs', values: capaAgingBuckets.map((b) => b.count), color: 'var(--brand-primary)' },
+            { name: 'Active CAPAs', values: capaAgingBuckets.map((b) => b.count), color: '#1F2A44' },
           ]}
         />
         <CorporateHorizontalBarChart
@@ -169,47 +159,47 @@ export function CapaDashboardView({
           yLabel="Count"
           formatVal={(v) => String(Math.round(v))}
           series={[
-            { name: 'Raised', values: monthly.map((m) => m.capaRaisedInMonth), color: 'var(--brand-primary)' },
-            { name: 'Closed', values: monthly.map((m) => m.capaClosedInMonth), color: '#2E7D32' },
+            { name: 'Raised', values: monthly.map((m) => m.capaRaisedInMonth), color: '#1F2A44' },
+            { name: 'Closed', values: monthly.map((m) => m.capaClosedInMonth), color: '#16A34A' },
           ]}
         />
       </div>
 
       {/* Overdue Watchlist & Priority Matrix */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="xl:col-span-2 border border-[var(--border-color)] bg-white dark:bg-slate-900">
-          <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold">
-            TOP 10 MOST OVERDUE CAPA WATCHLIST (AUTO-SORTED)
+        <div className="xl:col-span-2 border border-slate-200 bg-white rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+            <h3 className="text-sm font-bold text-[#1F2A44]">Top 10 Overdue CAPA Watchlist</h3>
           </div>
 
           {/* Mobile Single-Column Watchlist Cards */}
-          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="md:hidden divide-y divide-slate-100">
             {overdueWatchlist.length === 0 ? (
-              <div className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="px-4 py-8 text-center text-xs text-slate-500">
                 No overdue CAPAs as of {snapshot.asOfDate}.
               </div>
             ) : (
               overdueWatchlist.map((c, idx) => (
-                <div key={c.id} className="p-3.5 bg-[#FDECEA]/50 dark:bg-red-950/25 space-y-1.5">
+                <div key={c.id} className="p-4 bg-red-50/40 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-num text-xs font-bold text-[var(--brand-primary)] dark:text-white">
+                    <span className="font-mono-num text-xs font-bold text-[#1F2A44]">
                       #{idx + 1} · {c.id}
                     </span>
-                    <span className="font-mono-num text-xs font-bold text-[#C62828] dark:text-red-400">
+                    <span className="font-mono-num text-xs font-bold text-[#DC2626]">
                       {c.daysOverdue} days overdue
                     </span>
                   </div>
-                  <div className="text-xs font-medium text-slate-900 dark:text-slate-100">
+                  <div className="text-xs font-medium text-slate-900">
                     {c.description}
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap gap-x-2 gap-y-0.5">
+                  <div className="text-[11px] text-slate-600 flex flex-wrap gap-x-2 gap-y-0.5">
                     <span>Dept: {c.department}</span>
                     <span>·</span>
                     <span>Owner: {c.owner}</span>
                     <span>·</span>
                     <span>Assigned: {c.responsibility || `${c.department} Section`}</span>
                     <span>·</span>
-                    <span>Target: {c.targetDate}</span>
+                    <span className="font-mono-num">Target: {c.targetDate}</span>
                   </div>
                 </div>
               ))
@@ -220,40 +210,40 @@ export function CapaDashboardView({
           <div className="hidden md:block overflow-x-auto clean-scroll">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-[var(--brand-primary)] text-white border-b border-slate-700">
-                  <th className="px-2 py-2 text-center">#</th>
-                  <th className="px-3 py-2 text-left">CAPA ID</th>
-                  <th className="px-3 py-2 text-left">Description</th>
-                  <th className="px-3 py-2 text-left">Owner</th>
-                  <th className="px-3 py-2 text-left">Responsibility</th>
-                  <th className="px-2 py-2 text-center">Priority</th>
-                  <th className="px-3 py-2 text-center">Target Date</th>
-                  <th className="px-3 py-2 text-right">Days Overdue</th>
+                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <th className="px-3 py-2.5 text-center">#</th>
+                  <th className="px-3 py-2.5 text-left">CAPA ID</th>
+                  <th className="px-3 py-2.5 text-left">Description</th>
+                  <th className="px-3 py-2.5 text-left">Owner</th>
+                  <th className="px-3 py-2.5 text-left">Responsibility</th>
+                  <th className="px-2 py-2.5 text-center">Priority</th>
+                  <th className="px-3 py-2.5 text-center">Target Date</th>
+                  <th className="px-4 py-2.5 text-right">Overdue</th>
                 </tr>
               </thead>
               <tbody>
                 {overdueWatchlist.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-6 text-center text-slate-500 dark:text-slate-400">
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
                       No overdue CAPAs as of {snapshot.asOfDate}.
                     </td>
                   </tr>
                 ) : (
                   overdueWatchlist.map((c, idx) => (
-                    <tr key={c.id} className="border-b border-slate-200 dark:border-slate-800 bg-[#FDECEA]/60 dark:bg-red-950/25">
-                      <td className="px-2 py-2 text-center font-mono-num font-bold">{idx + 1}</td>
-                      <td className="px-3 py-2 font-mono-num font-semibold text-[var(--brand-primary)] dark:text-blue-400 whitespace-nowrap">
+                    <tr key={c.id} className="border-b border-slate-100 bg-red-50/40 hover:bg-red-50/70">
+                      <td className="px-3 py-2.5 text-center font-mono-num font-bold text-slate-700">{idx + 1}</td>
+                      <td className="px-3 py-2.5 font-mono-num font-semibold text-[#1F2A44] whitespace-nowrap">
                         {c.id}
                       </td>
-                      <td className="px-3 py-2 text-slate-800 dark:text-slate-200">{c.description}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{c.owner}</td>
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                      <td className="px-3 py-2.5 text-slate-800">{c.description}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">{c.owner}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-600">
                         {c.responsibility || `${c.department} Section`}
                       </td>
-                      <td className="px-2 py-2 text-center font-medium">{c.priority}</td>
-                      <td className="px-3 py-2 text-center font-mono-num whitespace-nowrap">{c.targetDate}</td>
-                      <td className="px-3 py-2 text-right font-mono-num font-bold text-[#C62828] dark:text-red-400">
-                        {c.daysOverdue}
+                      <td className="px-2 py-2.5 text-center font-medium">{c.priority}</td>
+                      <td className="px-3 py-2.5 text-center font-mono-num whitespace-nowrap">{c.targetDate}</td>
+                      <td className="px-4 py-2.5 text-right font-mono-num font-bold text-[#DC2626] whitespace-nowrap">
+                        {c.daysOverdue}d
                       </td>
                     </tr>
                   ))
@@ -263,105 +253,107 @@ export function CapaDashboardView({
           </div>
         </div>
 
-        <div className="border border-[var(--border-color)] bg-white dark:bg-slate-900">
-          <div className="bg-[var(--brand-primary)] text-white px-4 py-2 text-xs font-semibold">
-            PRIORITY × STATUS MATRIX
-          </div>
+        <div className="border border-slate-200 bg-white rounded-xl overflow-hidden flex flex-col justify-between">
+          <div>
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+              <h3 className="text-sm font-bold text-[#1F2A44]">Priority × Status Matrix</h3>
+            </div>
 
-          {/* Mobile Single-Column Matrix Cards */}
-          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
-            {PRIORITIES.map((pri) => {
-              const row = capaPriorityStatusMatrix[pri] || {};
-              const tot = CAPA_STATUSES.reduce((s, st) => s + (row[st] || 0), 0);
-              return (
-                <div key={pri} className="p-3 space-y-1.5 text-xs">
-                  <div className="flex justify-between font-bold">
-                    <span className="text-slate-900 dark:text-white">{pri} Priority</span>
-                    <span className="font-mono-num text-[var(--brand-primary)] dark:text-blue-400">Total: {tot}</span>
+            {/* Mobile Single-Column Matrix Cards — Spacious 3-column wrap */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {PRIORITIES.map((pri) => {
+                const row = capaPriorityStatusMatrix[pri] || {};
+                const tot = CAPA_STATUSES.reduce((s, st) => s + (row[st] || 0), 0);
+                return (
+                  <div key={pri} className="p-4 space-y-2 text-xs">
+                    <div className="flex justify-between font-bold">
+                      <span className="text-[#1F2A44]">{pri} Priority</span>
+                      <span className="font-mono-num text-[#1F2A44]">Total: {tot}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-center font-mono-num text-[11px] bg-slate-50 rounded-lg p-2.5">
+                      <div>
+                        <div className="text-slate-500">Open</div>
+                        <div className="font-semibold text-slate-900">{row['Open'] || 0}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-500">In Prog</div>
+                        <div className="font-semibold text-slate-900">{row['In Progress'] || 0}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-500">Pending</div>
+                        <div className="font-semibold text-slate-900">{row['Pending Verification'] || 0}</div>
+                      </div>
+                      <div>
+                        <div className="text-[#DC2626]">Overdue</div>
+                        <div className="font-bold text-[#DC2626]">{row['Overdue'] || 0}</div>
+                      </div>
+                      <div>
+                        <div className="text-[#16A34A]">Closed</div>
+                        <div className="font-semibold text-[#16A34A]">{row['Closed'] || 0}</div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-5 gap-1 text-center font-mono-num text-[11px] bg-[var(--surface-muted)] dark:bg-slate-800 p-1.5">
-                    <div>
-                      <div className="text-slate-500 dark:text-slate-400">Open</div>
-                      <div className="font-semibold">{row['Open'] || 0}</div>
-                    </div>
-                    <div>
-                      <div className="text-slate-500 dark:text-slate-400">Prog</div>
-                      <div className="font-semibold">{row['In Progress'] || 0}</div>
-                    </div>
-                    <div>
-                      <div className="text-slate-500 dark:text-slate-400">Pend</div>
-                      <div className="font-semibold">{row['Pending Verification'] || 0}</div>
-                    </div>
-                    <div>
-                      <div className="text-[#C62828] dark:text-red-400">Over</div>
-                      <div className="font-bold text-[#C62828] dark:text-red-400">{row['Overdue'] || 0}</div>
-                    </div>
-                    <div>
-                      <div className="text-slate-500 dark:text-slate-400">Done</div>
-                      <div className="font-semibold">{row['Closed'] || 0}</div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
 
-          {/* Desktop Matrix Table */}
-          <div className="hidden md:block overflow-x-auto clean-scroll">
-            <table className="w-full text-xs border-collapse">
-              <thead>
-                <tr className="bg-[var(--brand-primary)] text-white border-b border-slate-700">
-                  <th className="px-3 py-2 text-left">Priority</th>
-                  <th className="px-2 py-2 text-right">Open</th>
-                  <th className="px-2 py-2 text-right">In Prog</th>
-                  <th className="px-2 py-2 text-right">Pend</th>
-                  <th className="px-2 py-2 text-right">Overdue</th>
-                  <th className="px-2 py-2 text-right">Closed</th>
-                  <th className="px-2 py-2 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PRIORITIES.map((pri) => {
-                  const row = capaPriorityStatusMatrix[pri] || {};
-                  const tot = CAPA_STATUSES.reduce((s, st) => s + (row[st] || 0), 0);
-                  return (
-                    <tr key={pri} className="border-b border-slate-200 dark:border-slate-800">
-                      <td className="px-3 py-2 font-semibold text-slate-900 dark:text-slate-100">{pri}</td>
-                      <td className="px-2 py-2 text-right font-mono-num">{row['Open'] || 0}</td>
-                      <td className="px-2 py-2 text-right font-mono-num">{row['In Progress'] || 0}</td>
-                      <td className="px-2 py-2 text-right font-mono-num">{row['Pending Verification'] || 0}</td>
-                      <td className="px-2 py-2 text-right font-mono-num font-bold text-[#C62828] dark:text-red-400">
-                        {row['Overdue'] || 0}
+            {/* Desktop Matrix Table */}
+            <div className="hidden md:block overflow-x-auto clean-scroll">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <th className="px-4 py-2.5 text-left">Priority</th>
+                    <th className="px-2 py-2.5 text-right">Open</th>
+                    <th className="px-2 py-2.5 text-right">Prog</th>
+                    <th className="px-2 py-2.5 text-right">Pend</th>
+                    <th className="px-2 py-2.5 text-right">Overdue</th>
+                    <th className="px-2 py-2.5 text-right">Closed</th>
+                    <th className="px-4 py-2.5 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {PRIORITIES.map((pri) => {
+                    const row = capaPriorityStatusMatrix[pri] || {};
+                    const tot = CAPA_STATUSES.reduce((s, st) => s + (row[st] || 0), 0);
+                    return (
+                      <tr key={pri} className="border-b border-slate-100">
+                        <td className="px-4 py-2.5 font-semibold text-slate-900">{pri}</td>
+                        <td className="px-2 py-2.5 text-right font-mono-num">{row['Open'] || 0}</td>
+                        <td className="px-2 py-2.5 text-right font-mono-num">{row['In Progress'] || 0}</td>
+                        <td className="px-2 py-2.5 text-right font-mono-num">{row['Pending Verification'] || 0}</td>
+                        <td className="px-2 py-2.5 text-right font-mono-num font-bold text-[#DC2626]">
+                          {row['Overdue'] || 0}
+                        </td>
+                        <td className="px-2 py-2.5 text-right font-mono-num text-[#16A34A]">{row['Closed'] || 0}</td>
+                        <td className="px-4 py-2.5 text-right font-mono-num font-bold text-[#1F2A44]">{tot}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="bg-slate-50 font-bold border-t border-slate-200 text-[#1F2A44]">
+                    <td className="px-4 py-2.5">Total</td>
+                    {CAPA_STATUSES.map((st) => (
+                      <td key={st} className="px-2 py-2.5 text-right font-mono-num">
+                        {PRIORITIES.reduce((s, p) => s + (capaPriorityStatusMatrix[p]?.[st] || 0), 0)}
                       </td>
-                      <td className="px-2 py-2 text-right font-mono-num">{row['Closed'] || 0}</td>
-                      <td className="px-2 py-2 text-right font-mono-num font-bold">{tot}</td>
-                    </tr>
-                  );
-                })}
-                <tr className="bg-[var(--surface-muted)] dark:bg-slate-800 font-bold border-t border-slate-300 dark:border-slate-700">
-                  <td className="px-3 py-2">Total</td>
-                  {CAPA_STATUSES.map((st) => (
-                    <td key={st} className="px-2 py-2 text-right font-mono-num">
-                      {PRIORITIES.reduce((s, p) => s + (capaPriorityStatusMatrix[p]?.[st] || 0), 0)}
-                    </td>
-                  ))}
-                  <td className="px-2 py-2 text-right font-mono-num">{current.capaTotalCum}</td>
-                </tr>
-              </tbody>
-            </table>
+                    ))}
+                    <td className="px-4 py-2.5 text-right font-mono-num">{current.capaTotalCum}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div className="p-3 border-t border-[var(--border-color)] text-xs space-y-1.5">
-            <div className="font-semibold text-[var(--brand-primary)] dark:text-blue-400">Action Type Breakdown</div>
+          <div className="p-4 border-t border-slate-200 text-xs space-y-2 bg-slate-50/50">
+            <div className="font-semibold text-[#1F2A44]">Action Type Breakdown</div>
             {snapshot.capaByActionType.map((at) => (
               <div key={at.actionType} className="flex justify-between font-mono-num">
-                <span className="text-slate-700 dark:text-slate-300">{at.actionType} Actions</span>
-                <span className="font-semibold">{at.count}</span>
+                <span className="text-slate-600">{at.actionType} Actions</span>
+                <span className="font-semibold text-[#1F2A44]">{at.count}</span>
               </div>
             ))}
-            <div className="flex justify-between font-mono-num pt-1 border-t border-slate-200 dark:border-slate-800">
-              <span className="text-slate-700 dark:text-slate-300">Repeat Incident Rate %</span>
-              <span className="font-semibold">{(current.repeatIncidentRatePct * 100).toFixed(1)}%</span>
+            <div className="flex justify-between font-mono-num pt-2 border-t border-slate-200">
+              <span className="text-slate-600">Repeat Incident Rate %</span>
+              <span className="font-semibold text-[#1F2A44]">{(current.repeatIncidentRatePct * 100).toFixed(1)}%</span>
             </div>
           </div>
         </div>
